@@ -5,6 +5,7 @@
 - [User manual](docs/USER-MANUAL.md) and [illustrated Word manual](docs/QBWallet-Illustrated-User-Manual.docx): available workflows and preview limitations.
 - [Support and administration manual](docs/ADMIN-MANUAL.md): troubleshooting and operational handoff.
 - [QA execution guide](docs/QA-PLAN.md): test cases, prerequisites, and blocked requirements.
+- [Architecture and flow diagrams](docs/diagrams): editable PowerPoint files; `13-planned-features.pptx` shows proposals that are not implemented.
 
 ## Run locally in debug mode
 
