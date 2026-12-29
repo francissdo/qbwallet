@@ -1,0 +1,154 @@
+using System.Security.Claims;
+using System.Text;
+using System.Threading.RateLimiting;
+using FluentValidation;
+using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using QBWallet.Application.Security;
+using QBWallet.Infrastructure.Cryptography;
+using QBWallet.Infrastructure.Identity;
+using QBWallet.Infrastructure.Persistence;
+using QBWallet.WebApi.Security;
+
+var builder = WebApplication.CreateBuilder(args);
+var signingKey = Required(builder.Configuration, "Authentication:Jwt:SigningKey");
+if (Encoding.UTF8.GetByteCount(signingKey) < 32)
+    throw new InvalidOperationException("Authentication:Jwt:SigningKey must contain at least 32 UTF-8 bytes.");
+
+var issuer = Required(builder.Configuration, "Authentication:Jwt:Issuer");
+var audience = Required(builder.Configuration, "Authentication:Jwt:Audience");
+var connectionString = Required(builder.Configuration, "ConnectionStrings:WalletDb");
+var frontendOrigin = builder.Configuration["Frontend:Origin"] ?? "http://localhost:5173";
+
+builder.Services.AddDbContext<WalletDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services
+    .AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+    {
+        options.Password.RequiredLength = 14;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<WalletDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    })
+    .AddGoogle(options =>
+    {
+        options.ClientId = Required(builder.Configuration, "Authentication:Google:ClientId");
+        options.ClientSecret = Required(builder.Configuration, "Authentication:Google:ClientSecret");
+        options.SignInScheme = IdentityConstants.ExternalScheme;
+        options.CallbackPath = "/signin-google";
+        options.SaveTokens = false;
+    })
+    .AddFacebook(options =>
+    {
+        options.AppId = Required(builder.Configuration, "Authentication:Facebook:AppId");
+        options.AppSecret = Required(builder.Configuration, "Authentication:Facebook:AppSecret");
+        options.SignInScheme = IdentityConstants.ExternalScheme;
+        options.CallbackPath = "/signin-facebook";
+        options.SaveTokens = false;
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("MfaCompleted", policy =>
+        policy.RequireAuthenticatedUser().RequireClaim("amr", "mfa"));
+    options.AddPolicy("MfaPending", policy =>
+        policy.RequireAuthenticatedUser().RequireClaim("mfa_pending", "true"));
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("mfa", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins(frontendOrigin).AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddProblemDetails();
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddHttpClient("resilient").AddStandardResilienceHandler();
+
+builder.Services.AddSingleton<JwtTokenIssuer>();
+builder.Services.AddSingleton<IDataKeyProtector, VaultTransitKeyProtector>();
+builder.Services.AddSingleton<QBWallet.Application.Security.ICryptoProvider, AesGcmCryptoProvider>();
+builder.Services.AddSingleton<QBWallet.Application.Security.ICryptoProvider, ChaCha20Poly1305CryptoProvider>();
+builder.Services.AddSingleton<QBWallet.Application.Security.ICryptoProvider, VaultTransitCryptoProvider>();
+builder.Services.AddSingleton<ICryptoProviderFactory, QBWallet.Infrastructure.Cryptography.CryptoProviderFactory>();
+builder.Services.AddScoped<CryptoMigrationService>();
+builder.Services.AddScoped<WalletKeyRotationService>();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Cache-Control"] = "no-store";
+    await next();
+});
+
+app.UseHttpsRedirection();
+app.UseCors();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+
+static string Required(IConfiguration configuration, string key) =>
+    !string.IsNullOrWhiteSpace(configuration[key])
+        ? configuration[key]!
+        : throw new InvalidOperationException($"Required configuration '{key}' is missing.");
+
+public partial class Program
+{
+}
