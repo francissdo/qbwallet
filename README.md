@@ -1,0 +1,2 @@
+# qbwallet
+QuantumBit Wallet
