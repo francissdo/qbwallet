@@ -57,7 +57,9 @@ So: decide who pays processing fees, test whether sellers accept 5–10%, add su
 | Protection against authenticator-code guessing | Fixed: repeated bad codes now lock the account temporarily |
 | Admin console with roles and audit log | Added: one full-access admin role; finer-grained staff roles still missing |
 | Account recovery when the authenticator is lost | Administrator reset only; no self-service recovery codes |
-| Central logging, alerts, backups with a tested restore | Missing |
+| Application logging and outage alerts | Added: database log with local fallback, **Admin > Logs**, email on database or Vault outage. See [Logging](LOGGING.md) |
+| Central monitoring across servers, backups with a tested restore | Missing |
+| Highly available Vault and database | Missing; a Vault outage takes the whole app offline |
 | Hosted test environment and controlled releases | Missing |
 | Terms of service, privacy policy, data retention and deletion | Missing from the legal drafts |
 | Moderation, prohibited-item rules and file scanning | Missing |
