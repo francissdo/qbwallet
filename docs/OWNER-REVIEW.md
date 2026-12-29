@@ -44,7 +44,7 @@ So: decide who pays processing fees, test whether sellers accept 5–10%, add su
 
 **Before outside users:** test orders reduce real stock without payment, so anyone signed in could tie up a seller's inventory. That is acceptable only in testing; payment (item 2) closes it.
 
-**Defer:** custody, exchange execution, our own coin, and paid lottery or sweepstakes. Each adds licensing, security and reputational risk before the core business earns anything. Prize games could also cause payment providers to refuse the whole business. Keep the free simulation clearly separate, or remove it from investor material.
+**Defer:** custody, exchange execution, our own coin, and paid lottery or sweepstakes. Each adds licensing, security and reputational risk before the core business earns anything. Prize games could also cause payment providers to refuse the whole business. The pooled lottery now built runs on valueless practice credits, with a configurable commission on winnings. Keep it that way: charging real money and taking a share of prizes would make QBWallet the lottery's operator, whatever the disclaimer says. Show it as a demonstration, or leave it out of investor material.
 
 ## As IT director, I would want to see
 

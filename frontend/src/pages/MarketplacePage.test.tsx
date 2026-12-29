@@ -19,7 +19,7 @@ function mockSellerStore() {
     if (path === "/api/marketplace/store") return Promise.resolve({ data: { id: "store-1", name: "Example store", description: "" } });
     if (path === "/api/marketplace/orders") return Promise.resolve({ data: [] });
     if (path === "/api/marketplace/store/orders")
-      return Promise.resolve({ data: { orderCount: 0, grossCents: 0, platformFeeCents: 0, netCents: 0, orders: [] } });
+      return Promise.resolve({ data: { orderCount: 0, grossCents: 0, platformFeeCents: 0, netCents: 0, commissionBasisPoints: 500, commissionFlatFeeCents: 0, orders: [] } });
     return Promise.resolve({ data: { items: [product], hasMore: false } });
   });
 }
@@ -97,7 +97,7 @@ describe("marketplace preview", () => {
       if (path === "/api/marketplace/store") return Promise.resolve({ data: { id: "store-1", name: "Example store", description: "" } });
       if (path === "/api/marketplace/orders") return Promise.resolve({ data: [] });
       if (path === "/api/marketplace/store/orders")
-        return Promise.resolve({ data: { orderCount: 1, grossCents: 2500, platformFeeCents: 125, netCents: 2375, orders: [order] } });
+        return Promise.resolve({ data: { orderCount: 1, grossCents: 2500, platformFeeCents: 125, netCents: 2375, commissionBasisPoints: 500, commissionFlatFeeCents: 0, orders: [order] } });
       return Promise.resolve({ data: { items: [], hasMore: false } });
     });
     mocks.post.mockResolvedValue({ data: order });

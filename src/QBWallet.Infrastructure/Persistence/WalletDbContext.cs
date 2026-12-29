@@ -15,6 +15,11 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
     public DbSet<MarketplaceProduct> MarketplaceProducts => Set<MarketplaceProduct>();
     public DbSet<MarketplaceAttachment> MarketplaceAttachments => Set<MarketplaceAttachment>();
     public DbSet<MarketplaceOrder> MarketplaceOrders => Set<MarketplaceOrder>();
+    public DbSet<CommissionRate> CommissionRates => Set<CommissionRate>();
+    public DbSet<Lottery> Lotteries => Set<Lottery>();
+    public DbSet<LotteryTicket> LotteryTickets => Set<LotteryTicket>();
+    public DbSet<PracticeAccount> PracticeAccounts => Set<PracticeAccount>();
+    public DbSet<LotterySettings> LotterySettings => Set<LotterySettings>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -94,6 +99,54 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
         {
             entity.Property(line => line.Id).ValueGeneratedNever();
             entity.Property(line => line.ProductName).HasMaxLength(120).IsRequired();
+        });
+
+        builder.Entity<CommissionRate>(entity =>
+        {
+            entity.HasKey(rate => rate.Feature);
+            entity.Property(rate => rate.Feature).HasMaxLength(64);
+            entity.ToTable(table => table.HasCheckConstraint("CK_CommissionRates_Range",
+                "[RateBasisPoints] BETWEEN 0 AND 10000 AND [FlatFee] >= 0"));
+            entity.HasData(
+                new CommissionRate { Feature = CommissionRate.MarketplaceSale, RateBasisPoints = CommissionRate.DefaultBasisPoints },
+                new CommissionRate { Feature = CommissionRate.LotteryWinnings, RateBasisPoints = CommissionRate.DefaultBasisPoints });
+        });
+
+        builder.Entity<LotterySettings>(entity =>
+        {
+            entity.Property(settings => settings.Id).ValueGeneratedNever();
+            entity.ToTable(table => table.HasCheckConstraint("CK_LotterySettings_Range",
+                "[Id] = 1 AND [MaxPool] BETWEEN 2 AND 1000000000 AND [StartingCredits] >= 0 AND [ExpiryDays] >= 1"));
+            entity.HasData(new LotterySettings());
+        });
+
+        // Like orders, lottery records are kept when a user is removed.
+        builder.Entity<Lottery>(entity =>
+        {
+            entity.Ignore(lottery => lottery.Pool);
+            entity.HasIndex(lottery => new { lottery.Status, lottery.CreatedAtUtc });
+            entity.Property(lottery => lottery.Title).HasMaxLength(80).IsRequired();
+            entity.Property(lottery => lottery.Seed).HasMaxLength(64).IsRequired();
+            entity.Property(lottery => lottery.SeedHash).HasMaxLength(64).IsRequired();
+            entity.Property(lottery => lottery.Revision).IsConcurrencyToken();
+            entity.HasMany(lottery => lottery.Tickets).WithOne()
+                .HasForeignKey(ticket => ticket.LotteryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<LotteryTicket>(entity =>
+        {
+            entity.Property(ticket => ticket.Id).ValueGeneratedNever();
+            entity.HasIndex(ticket => new { ticket.LotteryId, ticket.Number }).IsUnique();
+            entity.HasIndex(ticket => ticket.BuyerId);
+            entity.Property(ticket => ticket.DisclaimerVersion).HasMaxLength(32).IsRequired();
+        });
+
+        builder.Entity<PracticeAccount>(entity =>
+        {
+            entity.HasKey(account => account.UserId);
+            entity.Property(account => account.UserId).ValueGeneratedNever();
+            entity.Property(account => account.Revision).IsConcurrencyToken();
+            entity.ToTable(table => table.HasCheckConstraint("CK_PracticeAccounts_Balance", "[Balance] >= 0"));
         });
     }
 

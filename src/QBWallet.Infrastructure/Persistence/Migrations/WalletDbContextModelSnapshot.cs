@@ -16,7 +16,7 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229202512_AddMarketplaceOrders";
+    public override string LastMigrationId => "20261229203842_AddCommissionsAndLottery";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -158,6 +158,40 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUserTokens");
             });
 
+        modelBuilder.Entity("QBWallet.Domain.Entities.CommissionRate", b =>
+            {
+                b.Property<string>("Feature")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<long>("FlatFee")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("RateBasisPoints")
+                    .HasColumnType("int");
+
+                b.HasKey("Feature");
+
+                b.ToTable("CommissionRates", t =>
+                    {
+                        t.HasCheckConstraint("CK_CommissionRates_Range", "[RateBasisPoints] BETWEEN 0 AND 10000 AND [FlatFee] >= 0");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Feature = "MarketplaceSale",
+                        FlatFee = 0L,
+                        RateBasisPoints = 500
+                    },
+                    new
+                    {
+                        Feature = "LotteryWinnings",
+                        FlatFee = 0L,
+                        RateBasisPoints = 500
+                    });
+            });
+
         modelBuilder.Entity("QBWallet.Domain.Entities.CryptoWallet", b =>
             {
                 b.Property<Guid>("Id")
@@ -222,6 +256,150 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("CryptoWallets");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.Lottery", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("ClosedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("CommissionBasisPoints")
+                    .HasColumnType("int");
+
+                b.Property<long>("CommissionFlatFee")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("CreatorId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("MaxTicketsPerUser")
+                    .HasColumnType("int");
+
+                b.PrimitiveCollection<string>("PrizePercents")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<Guid>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Seed")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("SeedHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<int>("TicketCount")
+                    .HasColumnType("int");
+
+                b.Property<long>("TicketPrice")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("TicketsSold")
+                    .HasColumnType("int");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status", "CreatedAtUtc");
+
+                b.ToTable("Lotteries");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.LotterySettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<int>("ExpiryDays")
+                    .HasColumnType("int");
+
+                b.Property<long>("MaxPool")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("StartingCredits")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.ToTable("LotterySettings", t =>
+                    {
+                        t.HasCheckConstraint("CK_LotterySettings_Range", "[Id] = 1 AND [MaxPool] BETWEEN 2 AND 1000000000 AND [StartingCredits] >= 0 AND [ExpiryDays] >= 1");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        ExpiryDays = 30,
+                        MaxPool = 10000L,
+                        StartingCredits = 1000L
+                    });
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.LotteryTicket", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("BuyerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<long>("Commission")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("DisclaimerVersion")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<Guid>("LotteryId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Number")
+                    .HasColumnType("int");
+
+                b.Property<int?>("Place")
+                    .HasColumnType("int");
+
+                b.Property<long>("Prize")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("PurchasedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BuyerId");
+
+                b.HasIndex("LotteryId", "Number")
+                    .IsUnique();
+
+                b.ToTable("LotteryTickets");
             });
 
         modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceAttachment", b =>
@@ -396,6 +574,26 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("MarketplaceStores");
             });
 
+        modelBuilder.Entity("QBWallet.Domain.Entities.PracticeAccount", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<long>("Balance")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("UserId");
+
+                b.ToTable("PracticeAccounts", t =>
+                    {
+                        t.HasCheckConstraint("CK_PracticeAccounts_Balance", "[Balance] >= 0");
+                    });
+            });
+
         modelBuilder.Entity("QBWallet.Domain.Entities.TransactionRecord", b =>
             {
                 b.Property<Guid>("Id")
@@ -565,6 +763,15 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("QBWallet.Domain.Entities.LotteryTicket", b =>
+            {
+                b.HasOne("QBWallet.Domain.Entities.Lottery", null)
+                    .WithMany("Tickets")
+                    .HasForeignKey("LotteryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceAttachment", b =>
             {
                 b.HasOne("QBWallet.Domain.Entities.MarketplaceProduct", "Product")
@@ -619,6 +826,11 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("QBWallet.Domain.Entities.CryptoWallet", b =>
             {
                 b.Navigation("Transactions");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.Lottery", b =>
+            {
+                b.Navigation("Tickets");
             });
 
         modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceOrder", b =>

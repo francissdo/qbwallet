@@ -6,7 +6,7 @@ This manual is for authorized support and operations staff working with the curr
 
 QBWallet does **not** currently have an admin console, support role, impersonation feature, user search, user-deletion workflow, account-linking workflow, MFA reset/recovery-code flow, moderation tools, admin order management, payment ledger, exchange, or payout controls. Do not promise these capabilities or treat direct database edits as a supported alternative.
 
-The app supports external Google/Facebook sign-in, authenticator MFA, regtest-only wallet creation/recovery, owner-managed preview listings and private files, a session cart, test orders without payment, a manual estimate, and a browser-only lottery simulation. There is no real-funds functionality. See the user manual for exact steps and limitations.
+The app supports external Google/Facebook sign-in, authenticator MFA, regtest-only wallet creation/recovery, owner-managed preview listings and private files, a session cart, test orders without payment, a manual estimate, and pooled lotteries on valueless practice credits. There is no real-funds functionality. See the user manual for exact steps and limitations.
 
 **Never request or accept a user's recovery phrase, authenticator secret or setup URI, one-time code, password, access token, Vault credential, private listing file, or unredacted screenshot containing them.** Do not ask a user to send real funds or enter a real recovery phrase. Follow internal incident and privacy procedures if a secret is disclosed.
 
@@ -29,7 +29,7 @@ Customer data may be sensitive even in test environments. Apply least-privilege 
 | Existing-email conflict | A new external identity whose email matches an existing account can be rejected. There is no self-service account linking. | Ask the user to retry the provider originally used. Escalate account-linking requests; do not merge records manually. |
 | Invalid authenticator code / returned to sign-in | The API returns 401 for an invalid code, and the frontend clears its in-memory token on a 401. Repeated invalid codes (default 5) lock the account for a short period (default 5 minutes) and return 429. | Check device clock and current code without asking to see it; sign in again if required. Allow the lockout or rate-limit window to expire before retrying; do not edit lockout fields. |
 | Lost authenticator | No QBWallet MFA reset or recovery-code UI exists. | User may restore their authenticator provider's own backup; otherwise escalate to the identity/service owner. Do not reset database fields as an ad hoc procedure. |
-| Refresh or new tab asks for sign-in | Tokens are stored in browser memory and there is no refresh-token flow. | Sign in and complete MFA again. The marketplace cart and lottery state are also ephemeral. |
+| Refresh or new tab asks for sign-in | Tokens are stored in browser memory and there is no refresh-token flow. | Sign in and complete MFA again. The marketplace cart is also ephemeral. Lottery tickets and credits are saved. |
 | Session expires | The pending MFA token lasts 5 minutes and the completed-MFA token 15 minutes; validation permits a small clock skew. No automatic refresh exists. | Sign in again. Avoid promising that idle time alone is the expiry trigger. |
 | Wallet creation/recovery disabled | The frontend disables these actions when node status cannot be loaded. A valid regtest connection is needed; Vault and database are also required to create/recover. | Check the node status and services in the isolated environment. Do not ask for a phrase. |
 | Wallet operation fails | API, SQL, Vault, node, configuration, or rate limit may be involved. The UI presents a general error for several failures. | Record sanitized status/time and check service logs and dependencies. A 503 is commonly a node problem; Vault or database errors can surface differently. |
@@ -43,13 +43,41 @@ Customer data may be sensitive even in test environments. Apply least-privilege 
 | Test order rejected | 409 for a changed price, short stock, removed listing or duplicate submission; 400 for ordering from one's own store; 429 after 10 checkouts per minute. | Have the user remove the item, refresh the storefront and add it again. |
 | Order cannot be cancelled or fulfilled | Only a **Placed** order can change. Buyers can cancel their own; only the seller can fulfil. | Refresh the page and check the status. There is no admin override. |
 | Payment, refund, exchange, prize, or delivery requested | Orders are test records; no payment exists. The conversion is only a manual estimate and lottery credits are valueless. | Explain that no money or crypto can be charged, refunded, exchanged, awarded, or delivered. Escalate claims of external real-money requests as appropriate. |
-| Lottery credits or result disappeared | Simulation resets when the user leaves or refreshes the page; no result is stored on the server. | Explain the reset. There is no ticket, prize, or server record to restore. |
+| Disputed lottery result or credit balance | Tickets, prizes and commission are stored. Winners are derived from the published seed. | Ask the user to use **Verify draw**. Check their tickets with the query below. Escalate a mismatch as a security incident. |
+| Lottery will not draw | It draws only when every ticket is sold. | The creator can cancel it for a full refund; after the expiry period any ticket holder can. |
+| Lottery request rejected | 400: disclaimer not accepted or invalid setup. 409: sold out, per-player limit, too few credits, five open lotteries, or a simultaneous change. 429: over 20 lottery actions a minute. | Refresh the page and check tickets before retrying. |
+
+### Commission and lottery settings
+
+Only the designated database operator may run these, against the intended database, with the owner's approval. Changes apply to the next request; no restart is needed. There is no admin screen or change history, so record who changed what and why.
+
+```sql
+-- Current rates: RateBasisPoints 500 = 5%; FlatFee is cents (sales) or credits (lottery)
+SELECT * FROM CommissionRates;
+UPDATE CommissionRates SET RateBasisPoints = 750 WHERE Feature = 'MarketplaceSale';
+UPDATE CommissionRates SET RateBasisPoints = 1000 WHERE Feature = 'LotteryWinnings';
+
+-- Lottery limits
+UPDATE LotterySettings SET MaxPool = 50000, StartingCredits = 1000, ExpiryDays = 30 WHERE Id = 1;
+
+-- Commission recorded to date
+SELECT SUM(PlatformFeeCents) AS SalesCommissionCents FROM MarketplaceOrders WHERE Status <> 2;
+SELECT SUM(Commission) AS LotteryCommissionCredits FROM LotteryTickets;
+
+-- One user's lottery history (Status: 0 open, 1 drawn, 2 cancelled)
+DECLARE @user uniqueidentifier = '<user id>';
+SELECT l.Title, l.Status, t.Number, t.Place, t.Prize, t.Commission, t.PurchasedAtUtc
+FROM LotteryTickets t JOIN Lotteries l ON l.Id = t.LotteryId WHERE t.BuyerId = @user ORDER BY t.PurchasedAtUtc DESC;
+SELECT Balance FROM PracticeAccounts WHERE UserId = @user;
+```
+
+Do not edit tickets, seeds or drawn results. Never read an open lottery's `Seed` column or share it: it reveals the outcome.
 
 ### Useful HTTP distinctions
 
 For authorized debugging only: `400` generally indicates invalid request data; `401` missing/invalid authentication or an invalid MFA code; `403` an authenticated token missing the required MFA policy; `404` a missing or non-owned resource; `409` a duplicate or stale update; `413` an oversized request; `429` rate limiting; and `503` an unavailable/unconfigured regtest node. These are not exhaustive diagnoses. Do not log bearer tokens or secret-bearing payloads while collecting evidence.
 
-The `mfa` fixed-window policy allows five requests per minute per account in a process and is used by MFA verification and regtest wallet create/recover. The separate upload policy allows five uploads per minute, and checkout ten requests per minute, per account in a process. These are not a shared, distributed production rate limiter. Wait for a new window; avoid repeated retries.
+The `mfa` fixed-window policy allows five requests per minute per account in a process and is used by MFA verification and regtest wallet create/recover. The separate upload policy allows five uploads per minute, and checkout ten, and lottery actions twenty, per account in a process. These are not a shared, distributed production rate limiter. Wait for a new window; avoid repeated retries.
 
 For monitoring, `GET /health/live` checks the API process and `GET /health/ready` also checks the database (503 if unreachable).
 

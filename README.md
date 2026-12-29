@@ -110,7 +110,7 @@ With Vault configured, the dashboard can create or recover a **test-only** walle
 
 MFA-authenticated users can create one store, manage priced USD listings and inventory, browse listings, add products to a session-only cart, and place test orders. Inventory updates use revisions to detect conflicting edits. Cart contents are not reserved until an order is placed.
 
-Placing an order creates one order per store, reduces stock, and records the platform fee. **No payment is taken.** Buyers can cancel a placed order; sellers can fulfil or cancel it and see gross sales, fees and net. Cancelling returns stock. The fee defaults to 5% and is set with `Marketplace__PlatformFeeBasisPoints` (500 = 5%). Sellers cannot order from their own store. Apply the `AddMarketplaceOrders` migration before using orders.
+Placing an order creates one order per store, reduces stock, and records the platform commission. **No payment is taken.** Buyers can cancel a placed order; sellers can fulfil or cancel it and see gross sales, fees and net. Cancelling returns stock. The commission is set in the database (see below). Sellers cannot order from their own store. Apply the `AddMarketplaceOrders` and `AddCommissionsAndLottery` migrations before using orders.
 
 Each listing can have one owner-only private file of up to 2,000,000 bytes; uploads are limited to five per minute per account. Files are stored in the application database, are not scanned, and cannot be accessed by buyers. Deleting a listing also deletes its file. The BTC conversion calculator uses a manually entered rate, not a live quote.
 
@@ -120,9 +120,30 @@ This is a test preview: payment, shipping, refunds, customer delivery, exchange 
 
 `GET /health/live` reports that the API process is running; `GET /health/ready` also checks the database and returns 503 if it is unreachable. GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs backend tests, frontend tests and the UI build; Dependabot proposes weekly updates.
 
-## Lottery simulation
+## Commission settings
 
-The MFA-protected lottery page simulates individual draws in the browser using valueless practice credits. There are no shared entries, ticket purchases, crypto prizes, wallet transactions, or saved results; leaving or refreshing the page resets the simulation. The browser-side draw is not a fairness mechanism for a real lottery. A real-money product would need a separately designed and reviewed payment and payout system, independently verifiable draws, age and jurisdiction checks, responsible-gambling controls, fraud prevention, operational safeguards, and applicable authorizations before launch.
+Commission is stored per feature in the `CommissionRates` table and takes effect without a restart. `RateBasisPoints` is the percentage (500 = 5%) and `FlatFee` is an optional fixed amount (cents for sales, credits for lottery prizes). Both default to 5% and 0. The percentage is rounded to the nearest unit, and commission never exceeds the amount it is taken from.
+
+```sql
+UPDATE CommissionRates SET RateBasisPoints = 750, FlatFee = 30 WHERE Feature = 'MarketplaceSale';  -- 7.5% + $0.30 per order
+UPDATE CommissionRates SET RateBasisPoints = 1000 WHERE Feature = 'LotteryWinnings';               -- 10% of each prize
+```
+
+Existing orders keep their recorded fee. A lottery keeps the rate in force when it was created. Set a rate to 0 rather than deleting its row; a missing row falls back to 5%.
+
+## Pooled lottery (practice credits)
+
+Players create a pool by setting the ticket price, ticket count, per-player limit and prize split (up to 10 places totalling 100%). Others buy tickets. Selling the last ticket draws the winners and credits the prizes, less commission, in the same database save. The platform buys no tickets and funds no prizes. The creator can cancel an unfilled pool, and ticket holders can cancel one that has expired; all tickets are refunded. The disclaimer is shown on the page and must be accepted before creating or buying.
+
+Limits are in the single `LotterySettings` row: `MaxPool` (default 10,000), `StartingCredits` (1,000) and `ExpiryDays` (30).
+
+```sql
+UPDATE LotterySettings SET MaxPool = 50000 WHERE Id = 1;
+```
+
+**Draw fairness:** the server generates a 256-bit random seed, publishes its SHA-256 hash before sales, and reveals the seed after the draw. Winners are derived from the seed with HMAC-SHA256, and **Verify draw** recomputes them in the browser. This shows the seed was not changed after the pool opened. It does not stop someone with database access from knowing the outcome in advance.
+
+**Credits are not money.** They cannot be bought, withdrawn or exchanged. Do not connect this feature to real money or crypto: private operators generally cannot run lotteries in the United States, and taking a commission from one does not make the platform a bystander. See [legals](docs/legals).
 
 ## Project layout
 

@@ -13,9 +13,8 @@ namespace QBWallet.WebApi.Controllers;
 [ApiController]
 [Route("api/marketplace")]
 [Authorize(Policy = "MfaCompleted")]
-public sealed class MarketplaceOrdersController(WalletDbContext db, IConfiguration configuration) : ControllerBase
+public sealed class MarketplaceOrdersController(WalletDbContext db) : ControllerBase
 {
-    public const int DefaultFeeBasisPoints = 500;
     private const int MaxLines = 50;
     private const int MaxQuantity = 99;
     private const int ListSize = 50;
@@ -53,7 +52,7 @@ public sealed class MarketplaceOrdersController(WalletDbContext db, IConfigurati
                 return Conflict(new { error = $"Not enough stock for \"{product.Name}\"." });
         }
 
-        var feeBasisPoints = Math.Clamp(configuration.GetValue("Marketplace:PlatformFeeBasisPoints", DefaultFeeBasisPoints), 0, 10_000);
+        var rate = await RateAsync(cancellationToken);
         var orders = new List<MarketplaceOrder>();
         foreach (var storeItems in items.GroupBy(item => products[item.ProductId].StoreId))
         {
@@ -80,7 +79,7 @@ public sealed class MarketplaceOrdersController(WalletDbContext db, IConfigurati
                 });
             }
             order.SubtotalCents = order.Lines.Sum(line => line.UnitPriceCents * line.Quantity);
-            order.PlatformFeeCents = (order.SubtotalCents * feeBasisPoints + 5_000) / 10_000;
+            order.PlatformFeeCents = CommissionRate.Calculate(order.SubtotalCents, rate.RateBasisPoints, rate.FlatFee);
             orders.Add(order);
         }
 
@@ -120,7 +119,8 @@ public sealed class MarketplaceOrdersController(WalletDbContext db, IConfigurati
         var gross = await active.SumAsync(order => order.SubtotalCents, cancellationToken);
         var fees = await active.SumAsync(order => order.PlatformFeeCents, cancellationToken);
         var orders = await LatestAsync(mine, cancellationToken);
-        return Ok(new SalesReport(count, gross, fees, gross - fees, orders.Select(Summarize).ToArray()));
+        var rate = await RateAsync(cancellationToken);
+        return Ok(new SalesReport(count, gross, fees, gross - fees, rate.RateBasisPoints, rate.FlatFee, orders.Select(Summarize).ToArray()));
     }
 
     [HttpPost("store/orders/{id:guid}/fulfill")]
@@ -176,6 +176,10 @@ public sealed class MarketplaceOrdersController(WalletDbContext db, IConfigurati
         return Ok(Summarize(order));
     }
 
+    private async Task<CommissionRate> RateAsync(CancellationToken cancellationToken) =>
+        await db.CommissionRates.AsNoTracking().SingleOrDefaultAsync(item => item.Feature == CommissionRate.MarketplaceSale, cancellationToken)
+            ?? new CommissionRate { Feature = CommissionRate.MarketplaceSale, RateBasisPoints = CommissionRate.DefaultBasisPoints };
+
     private Task<List<MarketplaceOrder>> OrdersForRequestAsync(Guid buyerId, Guid requestId, CancellationToken cancellationToken) =>
         db.MarketplaceOrders.AsNoTracking().Include(order => order.Lines)
             .Where(order => order.BuyerId == buyerId && order.RequestId == requestId)
@@ -199,4 +203,5 @@ public sealed record CheckoutItem(Guid ProductId, int Quantity, long ExpectedPri
 public sealed record CheckoutRequest(Guid RequestId, IReadOnlyList<CheckoutItem>? Items);
 public sealed record OrderLineSummary(string ProductName, long UnitPriceCents, int Quantity);
 public sealed record OrderSummary(Guid Id, string StoreName, string Status, long SubtotalCents, long PlatformFeeCents, DateTimeOffset CreatedAtUtc, IReadOnlyList<OrderLineSummary> Lines);
-public sealed record SalesReport(int OrderCount, long GrossCents, long PlatformFeeCents, long NetCents, IReadOnlyList<OrderSummary> Orders);
+public sealed record SalesReport(int OrderCount, long GrossCents, long PlatformFeeCents, long NetCents,
+    int CommissionBasisPoints, long CommissionFlatFeeCents, IReadOnlyList<OrderSummary> Orders);

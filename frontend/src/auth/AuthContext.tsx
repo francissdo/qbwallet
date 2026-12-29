@@ -26,7 +26,8 @@ function tokenFromCallback(): string | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, updateToken] = useState<string | null>(() => {
-    const callbackToken = tokenFromCallback();
+    // StrictMode runs this twice and the first run clears the URL, so keep the stored token.
+    const callbackToken = tokenFromCallback() ?? getAccessToken();
     setAccessToken(callbackToken);
     return callbackToken;
   });

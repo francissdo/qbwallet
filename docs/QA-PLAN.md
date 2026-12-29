@@ -59,7 +59,7 @@ Record pass/fail/skip counts and exit codes. The backend defaults to in-memory/m
 | AUTH-08 | P1 | In an isolated account, exceed five requests in one fixed minute to the MFA verification/wallet-create/recover policy; repeat after the next window. | Excess request receives 429; after the window a valid request can proceed. Count a successful MFA verification in the same policy. |
 | AUTH-09 | P0 | In a test API client, request `/api/wallet`, `/api/bitcoin/node`, and `/api/marketplace/products` with no token, then with a valid MFA-pending token. | No token receives 401; an authenticated pending token receives 403 for MFA-protected endpoints. |
 | AUTH-10 | P1 | Sign in, navigate between Wallet, Marketplace, and Lottery, then select **Sign out**. | Navigation and current-page indicator work; sign-out clears this browser's session and returns to login. No server-side token-revocation feature is claimed. |
-| AUTH-11 | P1 | With a completed session, refresh the page or open a fresh tab. | In-memory session is lost and sign-in is required again; a page-local cart or lottery state is not restored. |
+| AUTH-11 | P1 | With a completed session, refresh the page or open a fresh tab. | In-memory session is lost and sign-in is required again; a page-local cart is not restored; lottery tickets and credits are. |
 | AUTH-12 | P1 | Let an MFA-pending token and a completed-MFA token expire in an isolated test session. | Subsequent protected API requests are rejected and the user must sign in again. Nominal lifetimes are 5 and 15 minutes respectively, with validation clock skew. |
 | AUTH-13 | P2 | After an OAuth callback, inspect the displayed URL without recording the fragment. | The pending-token fragment is removed from the visible URL. Do not capture the token in evidence. |
 
@@ -102,7 +102,7 @@ Record pass/fail/skip counts and exit codes. The backend defaults to in-memory/m
 | MKT-18 | P0 | Change the price or reduce stock in A's session, then have B order the stale cart. Also try ordering from one's own store. | Order is rejected with a message; no order or stock change. |
 | MKT-19 | P0 | Submit the same API order request (same `requestId`) twice. | The original order is returned; stock drops only once. |
 | MKT-20 | P0 | As B cancel a placed order; as A fulfil another; try to change a closed order, and as a third user change either. | Cancel returns stock and leaves sales totals; fulfil shows **Fulfilled**; closed orders return 409; other users get 404. B cannot fulfil. |
-| AUTH-13 | P0 | In an isolated account, enter five invalid authenticator codes (respecting the rate limit), then a valid one. | The account is temporarily locked and returns 429; a valid code works after the lockout expires. |
+| AUTH-14 | P0 | In an isolated account, enter five invalid authenticator codes (respecting the rate limit), then a valid one. | The account is temporarily locked and returns 429; a valid code works after the lockout expires. |
 | OPS-01 | P1 | Request `/health/live` and `/health/ready` with the database available, then unavailable. | Both return 200; with the database down, live stays 200 and ready returns 503. |
 | MKT-14 | P1 | Add a cart item, leave Marketplace and return, then repeat with a page refresh. | The cart is empty on return/refresh; a refresh may also require sign-in. Persistent listings remain. |
 | MKT-15 | P1 | Confirm and cancel removal of separate disposable listings. | Cancel keeps the listing; confirm removes it and its private file. Other listings remain. |
@@ -128,16 +128,25 @@ Record pass/fail/skip counts and exit codes. The backend defaults to in-memory/m
 | EST-03 | P1 | Enter `21000000` BTC at a positive valid rate, then `21000001`; try more than eight BTC decimals, a zero/negative rate, more than two rate decimals, and a rate over `999999999.99`. | The boundary amount is accepted; invalid inputs show a validation message once both fields are filled and do not display a valid estimate. |
 | EST-04 | P1 | Change either input, clear one, and navigate away/back. | Display updates or disappears as appropriate; no wallet balance, order, exchange, or server transaction is created. |
 
-## 8. Lottery simulation
+## 8. Pooled lottery (practice credits)
+
+Use two or more test users and default settings unless stated.
 
 | ID | Priority | Steps | Expected result |
 |---|---|---|---|
-| LOT-01 | P1 | Open Lottery after MFA. | Warning says preview only; 100 valueless practice credits are shown and real-ticket purchase is disabled. |
-| LOT-02 | P1 | Select a number 1–16 and simulate a draw. | One draw costs 10 practice credits; if numbers match, 160 credits are added. Result identifies both numbers and says no cryptocurrency was awarded. |
-| LOT-03 | P1 | In an isolated automated UI test with controlled simulated results, exercise both match and no-match outcomes. | Match from 100 leaves 250 credits; no match from 100 leaves 90. Neither sends a payment or produces a real prize. |
-| LOT-04 | P1 | In an isolated controlled simulation, reduce credits below 10. | Another draw is disabled. Do not expect ten random real browser draws to all lose. |
-| LOT-05 | P1 | Leave the page and return; separately refresh it. | Credits reset to 100 and prior result is gone. Nothing is shared or restored from a server. |
-| LOT-06 | P1 | In an isolated test harness, simulate an unavailable browser random source. | A visible error is shown and no practice credits are deducted. |
+| LOT-01 | P0 | Open Lottery without ticking the disclaimer. | Disclaimer and current commission are shown; 1,000 credits; **Buy** and **Create lottery** are disabled. API calls without the current `disclaimerVersion` return 400. |
+| LOT-02 | P1 | A creates a pool: price 100, 4 tickets, limit 2, prizes 75/25. | It appears for all users with pool 400, a seed hash and no seed. |
+| LOT-03 | P0 | A buys 2 tickets, then B buys 2. | It draws once. Winners get 300 and 100, less 5% (15 and 5). Balances total 1,980. Seed is revealed. |
+| LOT-04 | P0 | Select **Verify draw** on a drawn pool. | Reports that seed and winning tickets match. |
+| LOT-05 | P0 | With one ticket left, two users buy it at the same moment. | One succeeds; the other gets 409. One draw and one set of prizes. |
+| LOT-06 | P0 | Send the same purchase request (same `requestId`) twice. | Charged once. |
+| LOT-07 | P1 | Exceed the per-player limit, remaining tickets, or credit balance. | 409 with a message; no charge. |
+| LOT-08 | P1 | Try custom prizes not totalling 100, more prizes than tickets, over 10 places, a pool over `MaxPool`, and a sixth open lottery. | Rejected; nothing is created. |
+| LOT-09 | P0 | Creator cancels an open pool; a ticket holder tries before expiry; try to cancel a drawn pool. | Creator cancel refunds every ticket. The other two return 409. |
+| LOT-10 | P1 | In a test database, set `ExpiryDays = 1` and age a pool; a ticket holder cancels. | Refunds every ticket. |
+| LOT-11 | P0 | Set `LotteryWinnings` to 1000 basis points after creating one pool, then create another. Draw both. | First takes the old rate; second takes 10%. The page showed each rate before purchase. |
+| LOT-12 | P1 | Set `MarketplaceSale` to 750 basis points with `FlatFee` 30; place a `$25.00` order. | Fee `$2.18`, net `$22.82`; sales area shows `7.5% + $0.30`. Earlier orders are unchanged. |
+| LOT-13 | P0 | Inspect lottery API responses as another user. | No other user's ID is exposed, and no seed for an open pool. |
 
 ## 9. Cross-cutting, accessibility, and resilience
 
@@ -150,7 +159,7 @@ Record pass/fail/skip counts and exit codes. The backend defaults to in-memory/m
 | GEN-05 | P1 | Inspect HTTP response headers for an authorized test request without recording credentials. | Responses include `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`; non-Development HTTPS responses also enable HSTS. |
 | GEN-06 | P1 | With approved isolated configuration, test incorrect frontend origin, callback configuration, missing service settings, and unavailable services. | Failure is visible or startup fails explicitly; no unrelated real service is contacted. Restore configuration afterward. |
 | GEN-07 | P2 | Open an unknown frontend route while signed out, MFA-pending, and MFA-complete. | Redirects respectively to login, MFA, or Wallet. |
-| GEN-08 | P1 | After a user signs out, re-enter and check persistent test stores/listings versus page-local cart/lottery. | Stored data persists; page-local state resets. Sign-out alone is not represented as server-side token revocation. |
+| GEN-08 | P1 | After a user signs out, re-enter and check persistent test stores/listings and lotteries versus the page-local cart. | Stored data persists; page-local state resets. Sign-out alone is not represented as server-side token revocation. |
 
 ## 10. Requirements currently blocked, not failed-preview functionality
 
@@ -161,7 +170,7 @@ Mark each item **Blocked / not implemented** for a real-product acceptance run, 
 | Real wallet balance, deposits, funding, sends, or crypto payments | Regtest-only wallet; no balance indexer, in-app deposit, transaction construction, signing, or broadcast. |
 | Real payment, refund, receipt, shipping, or delivery | Orders are test records that reduce stock and record a fee; no payment or buyer-delivery system. |
 | Live crypto quotes, crypto-to-crypto conversion, or exchange settlement | Only a manually entered BTC/USD estimate exists. |
-| Shared sweepstakes, ticket purchase, verifiable draws, real gambling, or crypto prizes | Lottery is a browser-only practice simulation; no server tickets, funding, fairness/settlement system, or payout. |
+| Sweepstakes, real-money gambling, or crypto prizes | Pooled lottery uses valueless practice credits only. Licensing, funding, settlement and independent draw review are absent. |
 | Account linking, MFA reset/recovery codes, admin account search/deletion, moderation, or support impersonation | No corresponding UI, API workflow, or approved administrative process exists. |
 | Production acceptance, security certification, or legal authorization | Requires separately designed controls, operational validation, independent review, and applicable approvals. Passing this guide is insufficient. |
 

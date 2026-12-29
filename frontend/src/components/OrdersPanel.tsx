@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { api } from "../api/client";
-import { dollars } from "../format";
+import { commissionText, dollars } from "../format";
 
 export type Order = {
   id: string;
@@ -17,6 +17,8 @@ type SalesReport = {
   grossCents: number;
   platformFeeCents: number;
   netCents: number;
+  commissionBasisPoints: number;
+  commissionFlatFeeCents: number;
   orders: Order[];
 };
 
@@ -107,6 +109,11 @@ export function OrdersPanel({ hasStore, version, onChanged }: Props) {
         {hasStore && (
           <div className="min-w-0">
             <h3 className="font-semibold">My sales</h3>
+            {sales && (
+              <p className="mt-2 text-sm text-slate-400">
+                Platform commission on new orders: {commissionText(sales.commissionBasisPoints, sales.commissionFlatFeeCents, true)} per sale.
+              </p>
+            )}
             {sales && (
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                 {[

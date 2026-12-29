@@ -4,7 +4,7 @@
 
 QBWallet is currently a **test-only preview**, not a service for real money or real cryptocurrency. Do not send real funds to any address shown, enter a real wallet recovery phrase, upload sensitive files, or depend on a listing or drawing as a real transaction.
 
-The app has three main areas: **Wallet**, **Marketplace**, and **Lottery**. Use the navigation at the top to move between them. The marketplace stores test stores and listings; the cart and lottery simulation exist only while their pages are open.
+The app has three main areas: **Wallet**, **Marketplace**, and **Lottery**. Use the navigation at the top to move between them. The marketplace stores test stores and listings; the cart exists only while its page is open. Lotteries and practice-credit balances are saved.
 
 | What you want to do | Current availability |
 |---|---|
@@ -15,7 +15,7 @@ The app has three main areas: **Wallet**, **Marketplace**, and **Lottery**. Use 
 | Create a store, list products, and place orders | Test mode; orders are recorded but no payment or delivery occurs. |
 | Upload a listing file | One private, owner-only test file per listing; no buyer delivery. |
 | Convert currencies | A manually entered BTC-to-USD estimate only; no conversion or live quote. |
-| Play lottery | Private browser simulation using valueless practice credits; no purchase or crypto prize. |
+| Play lottery | Shared pools on practice credits that have no value; no money or crypto. |
 
 ## 2. Create an account and sign in
 
@@ -101,7 +101,7 @@ Store and product changes persist in the test database. Store editing/deletion a
 
 ### Manage your sales
 
-Under **Test orders > My sales**, see active orders, gross sales, platform fees (5% by default) and net to you. For a **Placed** order, select **Mark fulfilled** or **Cancel order**; cancelling returns the stock. These figures are test records, not money owed to you.
+Under **Test orders > My sales**, see the current platform commission, active orders, gross sales, platform fees and net to you. For a **Placed** order, select **Mark fulfilled** or **Cancel order**; cancelling returns the stock. These figures are test records, not money owed to you.
 
 ### Attach a private file
 
@@ -121,18 +121,35 @@ At the bottom of **Marketplace**, find **Manual BTC conversion estimate**.
 
 This calculator does not change any balance, trade BTC for USD, convert one cryptocurrency into another, quote fees, or execute an exchange.
 
-## 7. Try the lottery simulation
+## 7. Play a pooled lottery (practice credits)
 
-1. Select **Lottery**. Read the preview warning.
-2. You start with **100 practice credits**, which have no cash or cryptocurrency value.
-3. Pick a number from 1 through 16 and select **Simulate ticket and draw**. A simulation costs 10 practice credits; a match adds 160 practice credits. A single draw has a 1-in-16 match probability.
-4. The result appears on the page. No cryptocurrency is awarded. **Buy real ticket unavailable** is disabled.
-5. If fewer than 10 credits remain, another draw is disabled. Leaving or refreshing the page resets the simulation.
+Practice credits have no cash or cryptocurrency value and cannot be bought or withdrawn. You start with 1,000 (your administrator can change this).
 
-This is a private browser-only demonstration, not a shared sweepstake, auditable drawing, ticket purchase, or payout system.
+Select **Lottery**, read the disclaimer, and tick **I am 18 or older and I accept this disclaimer**. Buying and creating stay disabled until you do.
+
+### Join a pool
+
+1. Under **Open lotteries**, check the pool, ticket price, tickets sold, per-player limit, prizes and commission.
+2. Enter the number of **Tickets** and select **Buy for …**. Your ticket numbers appear on the card. Tickets cannot be returned individually.
+
+### Start a pool
+
+1. Under **Start a lottery**, enter a title, ticket price, number of tickets (2 to 1,000) and maximum tickets per player. The pool is price × tickets and cannot exceed the maximum shown.
+2. Choose a **Prize structure**: winner takes all, 70/30, 60/30/10, or **Custom**. Type one percentage per place, up to 10 places, totalling 100. The page previews each prize.
+3. Select **Create lottery**. You do not get a ticket automatically. You can have five open lotteries.
+
+### The draw
+
+The pool draws by itself when the last ticket is sold. Each winning ticket wins one prize; if you hold several tickets you can win more than one. The platform's commission is deducted from each prize and the rest is added to your credits. Select **Refresh** to see changes made by other players, then find results under **My finished lotteries**.
+
+Select **Verify draw** to check the winning tickets against the seed. The seed hash is shown before the draw, so you can note it and compare.
+
+### Cancel and refund
+
+The creator can select **Cancel and refund** before a pool fills. If a pool is still open after its expiry period (30 days by default), any ticket holder can cancel it. All tickets are refunded in full.
 
 ## 8. Get help safely
 
 Tell support the page, action, approximate time, exact error text, browser/device, and whether the issue is repeatable. Redact personal data and use only approved support channels. **Never send recovery phrases, MFA codes or secrets, setup URIs, access tokens, passwords, Vault credentials, private files, or screenshots containing them.**
 
-If sign-in fails, retry the same identity provider. If wallet creation is disabled, ask support to check the regtest node. If marketplace content fails to load, report it rather than repeatedly submitting changes. Support cannot complete a real payment, recover a missing phrase, reset MFA through an admin screen, or issue a lottery prize using this preview.
+If sign-in fails, retry the same identity provider. If wallet creation is disabled, ask support to check the regtest node. If marketplace content fails to load, report it rather than repeatedly submitting changes. Support cannot complete a real payment, recover a missing phrase, reset MFA through an admin screen, or turn practice credits into money or crypto.
