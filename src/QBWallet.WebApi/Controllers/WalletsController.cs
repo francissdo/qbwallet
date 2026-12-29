@@ -1,8 +1,13 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using NBitcoin.RPC;
 using QBWallet.Application.Security;
+using QBWallet.Domain.Entities;
+using QBWallet.Infrastructure.Bitcoin;
 using QBWallet.Infrastructure.Cryptography;
 using QBWallet.Infrastructure.Persistence;
 
@@ -14,8 +19,76 @@ namespace QBWallet.WebApi.Controllers;
 public sealed class WalletsController(
     WalletDbContext dbContext,
     WalletKeyRotationService keyRotationService,
-    ICryptoProviderFactory cryptoProviders) : ControllerBase
+    ICryptoProviderFactory cryptoProviders,
+    RegtestWalletService regtestWallets,
+    ILogger<WalletsController> logger) : ControllerBase
 {
+    [HttpPost("regtest")]
+    [EnableRateLimiting("mfa")]
+    public async Task<IActionResult> CreateRegtestWallet(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized();
+        try
+        {
+            var (wallet, phrase) = await regtestWallets.CreateAsync(userId, cancellationToken);
+            return Ok(new { wallet = Summarize(wallet), recoveryPhrase = phrase });
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Bitcoin regtest RPC request timed out during wallet creation.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "Bitcoin regtest node timed out." });
+        }
+        catch (Exception exception) when (exception is HttpRequestException or RPCException or RegtestNodeUnavailableException)
+        {
+            logger.LogWarning("Regtest wallet creation failed: {ErrorType}.", exception.GetType().Name);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "Regtest wallet creation is unavailable." });
+        }
+    }
+
+    [HttpPost("regtest/recover")]
+    [EnableRateLimiting("mfa")]
+    public async Task<IActionResult> RecoverRegtestWallet(
+        [FromBody] RecoverRegtestWalletRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized();
+        try
+        {
+            var wallet = await regtestWallets.RecoverAsync(userId, request.RecoveryPhrase, cancellationToken);
+            return Ok(Summarize(wallet));
+        }
+        catch (InvalidRecoveryPhraseException)
+        {
+            return BadRequest(new { error = "The recovery phrase is invalid." });
+        }
+        catch (RegtestWalletExistsException)
+        {
+            return Conflict(new { error = "This regtest wallet is already registered." });
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            return Conflict(new { error = "This regtest wallet is already registered." });
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Bitcoin regtest RPC request timed out during wallet recovery.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "Bitcoin regtest node timed out." });
+        }
+        catch (Exception exception) when (exception is HttpRequestException or RPCException or RegtestNodeUnavailableException)
+        {
+            logger.LogWarning("Regtest wallet recovery failed: {ErrorType}.", exception.GetType().Name);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "Regtest wallet recovery is unavailable." });
+        }
+    }
+
+    private bool TryGetUserId(out Guid userId) =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);
+
+    private static WalletSummary Summarize(CryptoWallet wallet) => new(
+        wallet.Id, wallet.PublicAddress, wallet.Network, wallet.AlgorithmId, wallet.KeyVersion, wallet.CreatedAtUtc);
+
     [HttpGet]
     public async Task<IActionResult> GetWallets(CancellationToken cancellationToken)
     {
@@ -116,3 +189,4 @@ public sealed record TransactionSummary(
     DateTimeOffset CreatedAtUtc);
 
 public sealed record RotateEncryptionRequest(string TargetAlgorithmId);
+public sealed record RecoverRegtestWalletRequest(string RecoveryPhrase);

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using QBWallet.Application.Security;
+using QBWallet.Infrastructure.Bitcoin;
 using QBWallet.Infrastructure.Cryptography;
 using QBWallet.Infrastructure.Identity;
 using QBWallet.Infrastructure.Persistence;
@@ -47,7 +48,7 @@ builder.Services
     })
     .AddJwtBearer(options =>
     {
-        options.MapInboundClaims = true;
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -91,6 +92,7 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("mfa", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.User.FindFirstValue("sub")
                 ?? context.Connection.RemoteIpAddress?.ToString()
                 ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
@@ -109,6 +111,14 @@ builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddControllers();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddHttpClient("resilient").AddStandardResilienceHandler();
+builder.Services.AddHttpClient("bitcoin-regtest", client => client.Timeout = TimeSpan.FromSeconds(5))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton(provider => new RegtestNodeClient(
+    builder.Configuration.GetValue<bool>("Bitcoin:Regtest:Enabled"),
+    builder.Configuration["Bitcoin:Regtest:RpcUrl"],
+    builder.Configuration["Bitcoin:Regtest:RpcUser"],
+    builder.Configuration["Bitcoin:Regtest:RpcPassword"],
+    provider.GetRequiredService<IHttpClientFactory>().CreateClient("bitcoin-regtest")));
 
 builder.Services.AddSingleton<JwtTokenIssuer>();
 builder.Services.AddSingleton<IDataKeyProtector, VaultTransitKeyProtector>();
@@ -118,6 +128,7 @@ builder.Services.AddSingleton<QBWallet.Application.Security.ICryptoProvider, Vau
 builder.Services.AddSingleton<ICryptoProviderFactory, QBWallet.Infrastructure.Cryptography.CryptoProviderFactory>();
 builder.Services.AddScoped<CryptoMigrationService>();
 builder.Services.AddScoped<WalletKeyRotationService>();
+builder.Services.AddScoped<RegtestWalletService>();
 
 var app = builder.Build();
 

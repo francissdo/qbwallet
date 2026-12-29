@@ -59,9 +59,33 @@ $env:Api__PublicOrigin = "https://api.example.test"
 $env:Frontend__Origin = "https://wallet.example.test"
 ```
 
+For a **new, empty** SQL Server database, restore the pinned EF tool and apply the initial migration after setting `ConnectionStrings__WalletDb`:
+
+```powershell
+dotnet tool restore --add-source https://api.nuget.org/v3/index.json
+dotnet ef database update --project src\QBWallet.Infrastructure\QBWallet.Infrastructure.csproj --startup-project src\QBWallet.Infrastructure\QBWallet.Infrastructure.csproj
+```
+
+Do not apply the initial migration blindly to an existing database; back it up and establish an appropriate migration baseline first.
+
 Create a Vault Transit key and grant the API identity only the encrypt/decrypt capabilities required for that key. The app uses Transit to wrap random per-operation data-encryption keys; local AEAD algorithms never persist the raw data key. `VAULT-TRANSIT` is an alternative provider that encrypts the seed directly through Vault. Vault Transit ciphertext contains its own key revision, while `KeyVersion` is the wallet's application-level migration revision.
 
 Set Google and Facebook OAuth redirect URIs to the API's `/signin-google` and `/signin-facebook` callback paths. Configure HTTPS and trusted reverse-proxy forwarded headers in production. The development `Api:PublicOrigin` and `Frontend:Origin` values are intentionally local-only.
+
+## Bitcoin regtest node
+
+The optional node-status integration uses the existing NBitcoin library and is disabled by default. Start a local Bitcoin Core node with `regtest=1`, RPC enabled, and credentials supplied through your local Bitcoin Core configuration. Set the following environment variables before starting the API:
+
+```powershell
+$env:Bitcoin__Regtest__Enabled = "true"
+$env:Bitcoin__Regtest__RpcUrl = "http://127.0.0.1:18443/"
+$env:Bitcoin__Regtest__RpcUser = "<local-rpc-user>"
+$env:Bitcoin__Regtest__RpcPassword = "<local-rpc-password>"
+```
+
+Only HTTP URLs with a loopback IP and no path or embedded credentials are accepted. Keep RPC credentials out of source control and restrict access to the node. The API checks that the node reports `regtest` and exposes its block status only to MFA-authenticated users.
+
+With Vault configured, the dashboard can create or recover a **test-only** wallet. Creation returns an English 24-word BIP-39 phrase once; save it securely before closing the dialog. Recovery accepts a valid English BIP-39 phrase without an additional passphrase. Both use the first native SegWit address at `m/84'/1'/0'/0/0`; the phrase is stored encrypted through the existing Vault-backed provider. Never enter a real wallet's phrase. Balances, chain indexing, additional addresses, and sending are not implemented.
 
 ## Project layout
 
@@ -75,7 +99,13 @@ frontend/                    React + TypeScript + Vite + Tailwind starter
 tests/QBWallet.Infrastructure.Tests/  AEAD and key-migration tests
 ```
 
-Run backend validation with `dotnet test QBWallet.sln --no-restore`.
+Run backend validation with `dotnet test QBWallet.sln --no-restore`, and frontend tests and build with `npm test` and `npm run build` in `frontend`. Most API tests use an in-memory database and test key protector. Optional integration tests run when these variables are set:
+
+- `QBWALLET_TEST_SQL`: a **dedicated, already migrated test database**. The tests insert and remove their own users and wallets.
+- `QBWALLET_TEST_VAULT_ADDRESS`, `QBWALLET_TEST_VAULT_TOKEN`, `QBWALLET_TEST_VAULT_KEY`: an isolated Vault with a pre-created Transit key.
+- `QBWALLET_TEST_RPC_URL`, `QBWALLET_TEST_RPC_USER`, `QBWALLET_TEST_RPC_PASSWORD`: an isolated local Bitcoin Core regtest node.
+
+With all variables present, the end-to-end wallet API test uses SQL Server, Vault Transit, and the regtest node together. Never point these test settings at production services.
 
 ## Security and scope
 
@@ -83,5 +113,6 @@ Run backend validation with `dotnet test QBWallet.sln --no-restore`.
 - TOTP enrollment and verification use ASP.NET Core Identity's authenticator token provider. WebAuthn is not wired in this starter.
 - Re-encryption operates on an existing wallet row, changes no Bitcoin key material, increments `KeyVersion`, and uses a SQL Server rowversion to detect concurrent updates.
 - The frontend keeps the access token in memory and removes the OAuth callback fragment immediately. This starter has no refresh-token flow.
-- NBitcoin is installed, but wallet creation, seed backup/recovery, node integration, transaction construction/signing/broadcast, and balance indexing are intentionally not exposed. The UI disables fund movement and must not be used with real funds.
+- The dashboard displays transaction records already stored for the selected wallet; it does not retrieve or verify transactions from the Bitcoin network.
+- Wallet creation and recovery are regtest-only. Transaction construction/signing/broadcast and balance indexing are not implemented. The UI disables fund movement and must not be used with real funds.
 - Production custodial use requires independent threat modeling, audited recovery/rotation procedures, managed Identity/Data Protection key persistence, Vault policy hardening, monitoring, rate limits, and external security review.
