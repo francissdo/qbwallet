@@ -10,6 +10,7 @@
 .env
 .env.*
 !.env.example
+start-debug.local.bat
 *.user
 *.suo
 *.cache

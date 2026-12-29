@@ -1,5 +1,17 @@
 # QBWallet foundation
 
+## Guides
+
+- [User manual](docs/USER-MANUAL.md) and [illustrated Word manual](docs/QBWallet-Illustrated-User-Manual.docx): available workflows and preview limitations.
+- [Support and administration manual](docs/ADMIN-MANUAL.md): troubleshooting and operational handoff.
+- [QA execution guide](docs/QA-PLAN.md): test cases, prerequisites, and blocked requirements.
+
+## Run locally in debug mode
+
+From Command Prompt in the repository root, run `start-debug.bat`. It builds the Debug configuration, then starts the API (`http://localhost:5000`) and the UI (`http://localhost:5173`) in separate windows. By default it creates and migrates a `QBWalletDev` database on SQL Server LocalDB.
+
+Sign-in needs real Google or Facebook OAuth credentials, and wallet creation/recovery needs Vault. Set these, using the variable names under [Local configuration](#local-configuration), in a git-ignored `start-debug.local.bat` with lines such as `set "Authentication__Google__ClientId=..."`. Register `http://localhost:5000/signin-google` or `http://localhost:5000/signin-facebook` as the redirect URI.
+
 ## CLI setup
 
 The checked-in projects target .NET 11 because that is the SDK available during scaffolding; .NET 11 satisfies the requested .NET 8+ baseline. These commands reproduce this workspace:
