@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\QBWallet.Application\QBWallet.Application.csproj" />
     <ProjectReference Include="..\..\src\QBWallet.Infrastructure\QBWallet.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\QBWallet.WebApi\QBWallet.WebApi.csproj" />
+    <ProjectReference Include="..\..\tools\QBWallet.DevData\QBWallet.DevData.csproj" />
   </ItemGroup>
 
 </Project>

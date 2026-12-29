@@ -20,6 +20,24 @@ Sign-in needs real Google or Facebook OAuth credentials. Set them, using the var
 
 The API stays offline without Vault. Install it once with `winget install Hashicorp.Vault`, then open a new command prompt. Unless you set `Vault__Address`, `start-debug.bat` starts, initializes and unseals a development-only Vault in a minimized window and creates the Transit key; its data is kept in `%LOCALAPPDATA%\QBWallet\vault`. See [Logging and Vault](docs/LOGGING.md#local-vault-and-remote-vault).
 
+## Seed data, mock data and reset
+
+**Seed data** is what every environment needs: the Admin role, application settings, lottery limits and commission rates. It is defined with `HasData` in [`WalletDbContext`](src/QBWallet.Infrastructure/Persistence/WalletDbContext.cs) and applied by the EF migrations, so development, stage, UAT and production receive it when they are migrated. Add new reference data there with a new migration. Changing an existing seed value also generates a migration that overwrites whatever an administrator set for it, so review generated migrations. Grant each environment's first administrator with `grant-admin.bat`.
+
+**Mock data** and reset are for a developer's own machine only, through `devdata.bat`:
+
+| Command | Effect |
+| --- | --- |
+| `devdata status` | Row counts for each table. |
+| `devdata mock [--users N] [--seed N]` | Adds users (default 25, 5-500), an administrator, stores, products, orders, wallets, lotteries, a suspended account and log entries to a database without mock data. |
+| `devdata reset` | Drops and rebuilds the database with seed data only, and removes unsent local logs and the saved log and email settings in Vault. |
+| `devdata reload [--users N] [--seed N]` | `reset`, then `mock`. |
+| `devdata login admin@mock.test` | With the app running, opens a signed-in session for a mock account and prints its authenticator code. No Google or Facebook credentials are needed. |
+
+Stop the API before `reset` or `reload`; both ask you to type the database name (`--yes` skips this). Refresh the browser and sign in again afterwards. The external regtest node is not reset, and mock wallet transactions exist only in the database, not on its chain.
+
+Mock data is synthetic. Do not copy production data to a developer machine, because it contains personal information. The tool is a separate project that no deployable project references and that is not published with the API. It refuses to run unless the environment is `Development`, SQL Server and Vault are on this machine, and the database name ends in `Dev`, `Test` or `Local`. Never give a stage, UAT or production database such a name on a machine that hosts it.
+
 ## CLI setup
 
 The checked-in projects target .NET 11 because that is the SDK available during scaffolding; .NET 11 satisfies the requested .NET 8+ baseline. These commands reproduce this workspace:

@@ -4,19 +4,11 @@ rem Put your own settings and secrets in start-debug.local.bat (git-ignored), fo
 rem   set "Authentication__Google__ClientId=..."
 setlocal
 set "ROOT=%~dp0"
-if exist "%ROOT%start-debug.local.bat" call "%ROOT%start-debug.local.bat"
+call "%ROOT%dev-env.bat"
 
-set "ASPNETCORE_ENVIRONMENT=Development"
-set "DOTNET_ENVIRONMENT=Development"
 if not defined Logging__LogLevel__Default set "Logging__LogLevel__Default=Debug"
 if not defined Logging__LogLevel__Microsoft.AspNetCore set "Logging__LogLevel__Microsoft.AspNetCore=Information"
 set "VITE_API_BASE_URL=http://localhost:5000"
-
-set "USE_LOCALDB="
-if not defined ConnectionStrings__WalletDb set "USE_LOCALDB=1"
-if not defined ConnectionStrings__WalletDb set "ConnectionStrings__WalletDb=Server=(localdb)\MSSQLLocalDB;Database=QBWalletDev;Integrated Security=true"
-
-if not defined Authentication__Jwt__SigningKey for /f "delims=" %%k in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')"') do set "Authentication__Jwt__SigningKey=%%k"
 
 set "PLACEHOLDER_OAUTH="
 if not defined Authentication__Google__ClientId if not defined Authentication__Facebook__AppId set "PLACEHOLDER_OAUTH=1"
@@ -58,15 +50,9 @@ if errorlevel 1 popd & goto :fail
 popd
 :database_ready
 
-rem The API stays offline without Vault. A Vault of your own is used when Vault__Address is set.
-if defined Vault__Address goto :vault_ready
-powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%start-vault-dev.ps1"
+rem The API stays offline without Vault.
+call "%ROOT%dev-vault.bat"
 if errorlevel 1 goto :fail
-set /p Vault__Token=<"%LOCALAPPDATA%\QBWallet\vault\token.txt"
-set "Vault__Address=http://127.0.0.1:8200"
-set "Vault__AllowInsecureLoopback=true"
-set "Vault__TransitKeyName=qbwallet-dev"
-:vault_ready
 
 echo.
 echo [3/5] Checking UI packages...
@@ -93,7 +79,7 @@ echo.
 echo API: http://localhost:5000
 echo UI:  http://localhost:5173
 echo To stop, press Ctrl+C in the "QBWallet API" and "QBWallet UI" windows.
-if defined PLACEHOLDER_OAUTH echo WARNING: Sign-in will not work until you set Google or Facebook credentials in start-debug.local.bat.
+if defined PLACEHOLDER_OAUTH echo WARNING: Google and Facebook sign-in will not work until you set credentials in start-debug.local.bat. For mock accounts use: devdata login admin@mock.test
 if not defined QBWALLET_NO_BROWSER start "" http://localhost:5173
 exit /b 0
 

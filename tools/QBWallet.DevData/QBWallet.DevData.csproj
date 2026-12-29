@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Local development only. No deployable project may reference this one. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\QBWallet.Application\QBWallet.Application.csproj" />
+    <ProjectReference Include="..\..\src\QBWallet.Infrastructure\QBWallet.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\QBWallet.WebApi\QBWallet.WebApi.csproj" />
+  </ItemGroup>
+
+</Project>

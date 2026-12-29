@@ -13,6 +13,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QBWallet.WebApi", "src\QBWa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QBWallet.Infrastructure.Tests", "tests\QBWallet.Infrastructure.Tests\QBWallet.Infrastructure.Tests.csproj", "{75FD13BE-8765-4408-8880-B6355D7CFC2C}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QBWallet.DevData", "tools\QBWallet.DevData\QBWallet.DevData.csproj", "{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -83,8 +89,23 @@ Global
 		{75FD13BE-8765-4408-8880-B6355D7CFC2C}.Release|x64.Build.0 = Release|Any CPU
 		{75FD13BE-8765-4408-8880-B6355D7CFC2C}.Release|x86.ActiveCfg = Release|Any CPU
 		{75FD13BE-8765-4408-8880-B6355D7CFC2C}.Release|x86.Build.0 = Release|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Debug|x64.Build.0 = Debug|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Debug|x86.Build.0 = Debug|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Release|x64.ActiveCfg = Release|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Release|x64.Build.0 = Release|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Release|x86.ActiveCfg = Release|Any CPU
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{300F17C5-C7A1-40E3-92D2-C5E77A1FAF9C} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal
