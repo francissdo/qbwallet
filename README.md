@@ -2,6 +2,9 @@
 
 ## Guides
 
+- [Executive summary](docs/EXECUTIVE-SUMMARY.md) ([Word version](docs/QBWallet-Executive-Summary.docx)): what the product is, its status, roadmap, and risks.
+- [Investor pitch deck](docs/pitch/QBWallet-Investor-Pitch.pptx): bracketed items must be completed before use.
+- [Legal and financial drafts](docs/legals/README.md): NDA, disclaimers, licensing checklist, disclosures, ownership, and budget; attorney and accountant review required.
 - [User manual](docs/USER-MANUAL.md) and [illustrated Word manual](docs/QBWallet-Illustrated-User-Manual.docx): available workflows and preview limitations.
 - [Support and administration manual](docs/ADMIN-MANUAL.md): troubleshooting and operational handoff.
 - [QA execution guide](docs/QA-PLAN.md): test cases, prerequisites, and blocked requirements.
