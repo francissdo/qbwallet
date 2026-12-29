@@ -16,8 +16,9 @@ export function ManualConversion() {
   const cents = valid ? (satoshis * rateCents + 50_000_000n) / 100_000_000n : null;
 
   return (
-    <section className="panel mt-6 p-6">
-      <h2 className="text-lg font-semibold">Manual BTC conversion estimate</h2>
+    <section className="panel mt-5 p-6 sm:p-8">
+      <p className="eyebrow">Calculator</p>
+      <h2 className="mt-2 text-lg font-semibold">Manual BTC conversion estimate</h2>
       <p className="mt-2 text-sm text-slate-400">Enter your own USD per BTC rate. This is not a live quote and cannot execute an exchange.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div><label className="block text-sm" htmlFor="estimate-btc">Bitcoin amount</label><input className="field mt-2" id="estimate-btc" inputMode="decimal" onChange={(event) => setBitcoin(event.target.value)} placeholder="0.00000000" value={bitcoin} /></div>

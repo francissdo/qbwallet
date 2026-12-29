@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
 import { api } from "../api/client";
+import { AppHeader } from "../components/AppHeader";
 import { ManualConversion } from "../components/ManualConversion";
 
 type Store = { id: string; name: string; description: string };
@@ -237,25 +237,28 @@ export function MarketplacePage() {
   const cartTotal = cart.reduce((total, item) => total + BigInt(item.product.priceCents) * BigInt(item.quantity), 0n);
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 sm:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">QBWallet</p><h1 className="mt-2 text-2xl font-semibold">Marketplace preview</h1></div>
-        <Link className="button-secondary" to="/wallet">Back to wallet</Link>
-      </header>
-      <p className="mt-5 rounded-lg border border-amber-700/50 p-4 text-sm text-amber-200">
+    <>
+    <AppHeader />
+    <main className="page-shell">
+      <div>
+        <p className="eyebrow">Explore &amp; create</p>
+        <h1 className="page-title mt-2">Marketplace preview</h1>
+        <p className="page-description mt-2">Browse listings or manage your own test store.</p>
+      </div>
+      <p className="notice mt-6">
         Test only: listings and inventory are stored, but cart items are not reserved and checkout, payments and delivery are not available.
       </p>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="panel p-6">
-          <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Storefront</h2><button className="button-secondary" disabled={catalogLoading} onClick={() => setCatalogVersion((value) => value + 1)}>Refresh</button></div>
+      <div className="mt-6 grid items-start gap-5 md:grid-cols-[1.65fr_1fr]">
+        <section className="panel min-w-0 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="eyebrow">Discover</p><h2 className="mt-2 text-lg font-semibold">Storefront</h2></div><button className="button-secondary" disabled={catalogLoading} onClick={() => setCatalogVersion((value) => value + 1)}>Refresh</button></div>
           {catalogLoading && <p className="mt-4 text-sm text-slate-400">Loading products…</p>}
           {catalogError && <p className="mt-4 text-sm text-red-300" role="alert">{catalogError}</p>}
           {!catalogLoading && !catalogError && catalog?.items.length === 0 && <p className="mt-4 text-sm text-slate-400">No products on this page.</p>}
           {!catalogLoading && !catalogError && catalog?.items.map((product) => (
-            <article className="mt-4 rounded-lg bg-ink p-4" key={product.id}>
-              <p className="font-semibold">{product.name}</p>
-              <p className="mt-1 text-xs text-accent">{product.storeName}</p>
+            <article className="mt-4 rounded-xl border border-slate-700/40 bg-ink p-5" key={product.id}>
+              <p className="wrap-anywhere font-semibold">{product.name}</p>
+              <p className="wrap-anywhere mt-1 text-xs text-accent">{product.storeName}</p>
               <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-400">{product.description}</p>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm">{dollars(product.priceCents)} USD · {product.stock} in stock</p>
@@ -263,21 +266,22 @@ export function MarketplacePage() {
               </div>
             </article>
           ))}
-          <div className="mt-5 flex gap-2">
+          <div className="mt-6 flex flex-wrap gap-2">
             <button className="button-secondary disabled:opacity-50" disabled={catalogLoading || catalogOffset === 0} onClick={() => setCatalogOffset((value) => Math.max(0, value - pageSize))}>Previous products</button>
             <button className="button-secondary disabled:opacity-50" disabled={catalogLoading || !!catalogError || !catalog?.hasMore} onClick={() => setCatalogOffset((value) => value + pageSize)}>Next products</button>
           </div>
         </section>
 
-        <section className="panel p-6">
-          <h2 className="text-lg font-semibold">Shopping cart</h2>
+        <section className="panel min-w-0 p-6 sm:p-8">
+          <p className="eyebrow">Your selection</p>
+          <h2 className="mt-2 text-lg font-semibold">Shopping cart</h2>
           <p className="mt-2 text-sm text-slate-400">Session only. Prices and stock can change; nothing is reserved.</p>
           {cart.length === 0 && <p className="mt-4 text-sm text-slate-400">Your cart is empty.</p>}
           {cart.map((item) => (
             <article className="mt-4 rounded-lg bg-ink p-4" key={item.product.id}>
-              <p className="font-medium">{item.product.name}</p>
+              <p className="wrap-anywhere font-medium">{item.product.name}</p>
               <p className="mt-1 text-sm text-slate-400">{dollars(item.product.priceCents)} × {item.quantity}</p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <button aria-label={`Decrease ${item.product.name}`} className="button-secondary" onClick={() => setCart((current) => current.flatMap((entry) => entry.product.id !== item.product.id ? [entry] : entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : []))}>−</button>
                 <button aria-label={`Increase ${item.product.name}`} className="button-secondary disabled:opacity-50" disabled={item.quantity >= Math.min(item.product.stock, 99)} onClick={() => addToCart(item.product)}>+</button>
                 <button className="button-secondary" onClick={() => setCart((current) => current.filter((entry) => entry.product.id !== item.product.id))}>Remove</button>
@@ -289,8 +293,9 @@ export function MarketplacePage() {
         </section>
       </div>
 
-      <section className="panel mt-6 p-6">
-        <h2 className="text-lg font-semibold">Your store and inventory</h2>
+      <section className="panel mt-5 p-6 sm:p-8">
+        <p className="eyebrow">For sellers</p>
+        <h2 className="mt-2 text-lg font-semibold">Your store and inventory</h2>
         {storeLoading && <p className="mt-4 text-sm text-slate-400">Loading store…</p>}
         {storeError && <p className="mt-4 text-sm text-red-300" role="alert">{storeError}</p>}
         {!storeLoading && !store && !storeLoadFailed && (
@@ -304,14 +309,14 @@ export function MarketplacePage() {
         )}
         {store && (
           <>
-            <p className="mt-3 font-medium">{store.name}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-400">{store.description}</p>
+            <p className="wrap-anywhere mt-3 font-medium">{store.name}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-400">{store.description}</p>
             <form className="mt-6 grid gap-3 sm:grid-cols-2" onSubmit={saveProduct}>
               <h3 className="font-semibold sm:col-span-2">{editing ? "Edit product" : "Add product"}</h3>
               <div><label className="block text-sm" htmlFor="product-name">Product name</label><input className="field mt-1" id="product-name" maxLength={120} onChange={(event) => setForm({ ...form, name: event.target.value })} required value={form.name} /></div>
               <div><label className="block text-sm" htmlFor="product-price">Price (USD)</label><input className="field mt-1" id="product-price" inputMode="decimal" onChange={(event) => setForm({ ...form, price: event.target.value })} required value={form.price} /></div>
               <div><label className="block text-sm" htmlFor="product-stock">Stock</label><input className="field mt-1" id="product-stock" inputMode="numeric" onChange={(event) => setForm({ ...form, stock: event.target.value })} required value={form.stock} /></div>
               <div className="sm:col-span-2"><label className="block text-sm" htmlFor="product-description">Description</label><textarea className="field mt-1" id="product-description" maxLength={4000} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} /></div>
-              <div className="flex gap-2 sm:col-span-2"><button className="button-primary disabled:opacity-50" disabled={saving} type="submit">{saving ? "Saving…" : editing ? "Save changes" : "Add product"}</button>{editing && <button className="button-secondary" onClick={() => { setEditing(null); setForm(emptyForm); }} type="button">Cancel edit</button>}</div>
+              <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="button-primary disabled:opacity-50" disabled={saving} type="submit">{saving ? "Saving…" : editing ? "Save changes" : "Add product"}</button>{editing && <button className="button-secondary" onClick={() => { setEditing(null); setForm(emptyForm); }} type="button">Cancel edit</button>}</div>
             </form>
             {actionMessage && <p className="mt-3 text-sm text-slate-300" role="status">{actionMessage}</p>}
             <div className="mt-6 flex items-center justify-between gap-3"><h3 className="font-semibold">Inventory</h3><button className="button-secondary" disabled={inventoryLoading} onClick={() => setInventoryVersion((value) => value + 1)}>Refresh inventory</button></div>
@@ -321,7 +326,7 @@ export function MarketplacePage() {
             {!inventoryLoading && !inventoryError && inventory?.items.length === 0 && <p className="mt-3 text-sm text-slate-400">No products on this page.</p>}
             {!inventoryLoading && !inventoryError && inventory?.items.map((product) => (
               <article className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-ink p-4" key={product.id}>
-                <div><p className="font-medium">{product.name}</p><p className="mt-1 text-sm text-slate-400">{dollars(product.priceCents)} USD · {product.stock} in stock</p></div>
+                <div className="min-w-0"><p className="wrap-anywhere font-medium">{product.name}</p><p className="mt-1 text-sm text-slate-400">{dollars(product.priceCents)} USD · {product.stock} in stock</p></div>
                 <div className="flex flex-wrap gap-2">
                   <button className="button-secondary" disabled={saving} onClick={() => { setEditing(product); setForm({ name: product.name, description: product.description, price: (product.priceCents / 100).toFixed(2), stock: String(product.stock) }); setActionMessage(""); }}>Edit</button>
                   <label className="button-secondary cursor-pointer">Upload file<input aria-label={`Upload private file for ${product.name}`} className="sr-only" disabled={saving} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void uploadAttachment(product, file); }} type="file" /></label>
@@ -330,11 +335,12 @@ export function MarketplacePage() {
                 </div>
               </article>
             ))}
-            <div className="mt-4 flex gap-2"><button className="button-secondary disabled:opacity-50" disabled={inventoryLoading || inventoryOffset === 0} onClick={() => setInventoryOffset((value) => Math.max(0, value - pageSize))}>Previous inventory</button><button className="button-secondary disabled:opacity-50" disabled={inventoryLoading || !!inventoryError || !inventory?.hasMore} onClick={() => setInventoryOffset((value) => value + pageSize)}>Next inventory</button></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button className="button-secondary disabled:opacity-50" disabled={inventoryLoading || inventoryOffset === 0} onClick={() => setInventoryOffset((value) => Math.max(0, value - pageSize))}>Previous inventory</button><button className="button-secondary disabled:opacity-50" disabled={inventoryLoading || !!inventoryError || !inventory?.hasMore} onClick={() => setInventoryOffset((value) => value + pageSize)}>Next inventory</button></div>
           </>
         )}
       </section>
       <ManualConversion />
     </main>
+    </>
   );
 }

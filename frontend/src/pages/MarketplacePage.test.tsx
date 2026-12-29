@@ -5,8 +5,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketplacePage } from "./MarketplacePage";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn(), setToken: vi.fn() }));
 vi.mock("../api/client", () => ({ api: mocks }));
+vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ setToken: mocks.setToken }) }));
 
 const product = {
   id: "product-1", storeId: "store-1", storeName: "Example store", name: "Example item",
@@ -14,7 +15,7 @@ const product = {
 };
 
 function renderMarketplace() {
-  return render(<MemoryRouter><MarketplacePage /></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={["/marketplace"]}><MarketplacePage /></MemoryRouter>);
 }
 
 describe("marketplace preview", () => {
@@ -31,6 +32,15 @@ describe("marketplace preview", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+  });
+
+  it("offers shared navigation and sign out", async () => {
+    const user = userEvent.setup();
+    renderMarketplace();
+    expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Marketplace" }).getAttribute("aria-current")).toBe("page");
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(mocks.setToken).toHaveBeenCalledWith(null);
   });
 
   it("calculates a session cart and limits quantity to available stock", async () => {

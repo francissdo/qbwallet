@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
 import { Modal } from "../components/Modal";
+import { AppHeader } from "../components/AppHeader";
 
 type Wallet = {
   id: string;
@@ -35,8 +34,6 @@ function formatBitcoin(satoshis: number): string {
 }
 
 export function WalletDashboard() {
-  const { setToken } = useAuth();
-  const navigate = useNavigate();
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -102,11 +99,6 @@ export function WalletDashboard() {
       .finally(() => { if (active) setTransactionsLoading(false); });
     return () => { active = false; };
   }, [historyWalletId]);
-
-  function signOut() {
-    setToken(null);
-    navigate("/login", { replace: true });
-  }
 
   function closeWalletModal() {
     if (walletSaving) return;
@@ -189,44 +181,47 @@ export function WalletDashboard() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 sm:px-8">
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">QBWallet</p>
-          <h1 className="mt-2 text-2xl font-semibold">Wallet overview</h1>
-        </div>
-        <div className="flex flex-wrap gap-2"><Link className="button-secondary" to="/marketplace">Marketplace</Link><Link className="button-secondary" to="/lottery">Lottery preview</Link><button className="button-secondary" onClick={signOut}>Sign out</button></div>
-      </header>
+    <>
+    <AppHeader />
+    <main className="page-shell">
+      <div>
+        <p className="eyebrow">Your workspace</p>
+        <h1 className="page-title mt-2">Wallet overview</h1>
+        <p className="page-description mt-2">Manage your test wallets and explore your activity.</p>
+      </div>
 
-      <section className="panel mt-8 p-6" aria-label="Bitcoin regtest node">
-        <h2 className="text-lg font-semibold">Bitcoin regtest node</h2>
-        {!nodeStatus && !nodeError && <p className="mt-2 text-sm text-slate-400">Checking node status…</p>}
-        {nodeError && <p className="mt-2 text-sm text-slate-400" role="status">{nodeError}</p>}
-        {nodeStatus && (
-          <div className="mt-2 text-sm text-slate-400">
-            <p>Connected to {nodeStatus.network} · {nodeStatus.blocks} blocks · {nodeStatus.headers} headers</p>
-            <p className="mt-2 break-all font-mono text-xs">Best block: {nodeStatus.bestBlockHash}</p>
+      <div className="mt-8 grid gap-5 md:grid-cols-[1.65fr_1fr]">
+        <section className="balance-card flex min-h-56 flex-col justify-between gap-8 p-6 sm:p-8">
+          <div>
+            <p className="text-sm font-medium text-slate-300">Total balance</p>
+            <p className="mt-3 text-4xl font-semibold tracking-tight">— <span className="text-base font-medium text-slate-400">BTC</span></p>
+            <p className="mt-3 text-xs leading-5 text-slate-400">Wallet balance indexing is not configured.</p>
           </div>
-        )}
-      </section>
+          <div className="flex flex-wrap gap-3">
+            <button className="button-primary min-w-28" onClick={() => setModal("send")}>Send</button>
+            <button className="button-secondary min-w-28" onClick={() => setModal("receive")}>Receive</button>
+          </div>
+        </section>
+        <section className="panel p-6 sm:p-8" aria-label="Bitcoin regtest node">
+          <p className="eyebrow">Network status</p>
+          <h2 className="mt-3 text-lg font-semibold">Bitcoin regtest node</h2>
+          {!nodeStatus && !nodeError && <p className="mt-4 text-sm text-slate-400">Checking node status…</p>}
+          {nodeError && <p className="mt-4 text-sm leading-6 text-slate-400" role="status">{nodeError}</p>}
+          {nodeStatus && (
+            <div className="mt-4 text-sm text-slate-400">
+              <p className="flex items-center gap-3"><span className="status-dot" aria-hidden="true" />Connected to {nodeStatus.network}</p>
+              <p className="mt-3">{nodeStatus.blocks} blocks · {nodeStatus.headers} headers</p>
+              <p className="mt-3 break-all font-mono text-xs leading-5">Best block: {nodeStatus.bestBlockHash}</p>
+            </div>
+          )}
+        </section>
+      </div>
 
-      <section className="panel mt-8 flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm text-slate-400">Total balance</p>
-          <p className="mt-2 text-3xl font-semibold">— <span className="text-base text-slate-400">BTC</span></p>
-          <p className="mt-2 text-xs text-slate-500">Wallet balance indexing is not configured.</p>
-        </div>
-        <div className="flex gap-3">
-          <button className="button-primary" onClick={() => setModal("send")}>Send</button>
-          <button className="button-secondary" onClick={() => setModal("receive")}>Receive</button>
-        </div>
-      </section>
-
-      <section className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="panel p-6">
+      <section className="mt-5 grid gap-5 md:grid-cols-[1.65fr_1fr]">
+        <div className="panel p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Bitcoin wallets</h2>
-            <div className="flex gap-2">
+            <div><p className="eyebrow">Your wallets</p><h2 className="mt-2 text-lg font-semibold">Bitcoin wallets</h2></div>
+            <div className="flex flex-wrap gap-2">
               <button className="button-secondary disabled:opacity-50" disabled={!nodeStatus} onClick={() => setModal("recover")}>Recover regtest</button>
               <button className="button-primary disabled:opacity-50" disabled={!nodeStatus} onClick={() => setModal("create")}>Create regtest</button>
             </div>
@@ -247,8 +242,8 @@ export function WalletDashboard() {
           ))}
         </div>
 
-        <aside className="panel p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Security</p>
+        <aside className="panel p-6 sm:p-8">
+          <p className="eyebrow">Security</p>
           <h2 className="mt-3 text-lg font-semibold">Upgrade encryption</h2>
           <p className="mt-2 text-sm leading-6 text-slate-400">
             Re-encrypt the same wallet secret with a versioned key. This starter is not suitable for real funds.
@@ -276,8 +271,9 @@ export function WalletDashboard() {
         </aside>
       </section>
 
-      <section className="panel mt-8 p-6">
-        <h2 className="text-lg font-semibold">Transaction history</h2>
+      <section className="panel mt-5 p-6 sm:p-8">
+        <p className="eyebrow">Activity</p>
+        <h2 className="mt-2 text-lg font-semibold">Transaction history</h2>
         <p className="mt-2 text-sm text-slate-400">
           Stored records for the selected wallet. These records are not indexed or verified against the node.
         </p>
@@ -368,5 +364,6 @@ export function WalletDashboard() {
         </Modal>
       )}
     </main>
+    </>
   );
 }

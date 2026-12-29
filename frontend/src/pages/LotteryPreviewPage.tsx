@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { AppHeader } from "../components/AppHeader";
 
 const ticketCost = 10;
 const startingCredits = 100;
@@ -36,22 +36,22 @@ export function LotteryPreviewPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 sm:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">QBWallet</p>
-          <h1 className="mt-2 text-2xl font-semibold">Lottery simulation</h1>
-        </div>
-        <Link className="button-secondary" to="/wallet">Back to wallet</Link>
-      </header>
-
-      <p className="mt-5 rounded-lg border border-amber-700/50 p-4 text-sm text-amber-200">
+    <>
+    <AppHeader />
+    <main className="page-shell">
+      <div>
+        <p className="eyebrow">Practice only</p>
+        <h1 className="page-title mt-2">Lottery simulation</h1>
+        <p className="page-description mt-2">Explore how a drawing works with practice credits.</p>
+      </div>
+      <p className="notice mt-6">
         Preview only: no money or cryptocurrency is accepted or awarded. This is a private browser simulation,
         not a real lottery or a shared drawing. Nothing is saved or sent to the server.
       </p>
 
-      <section className="panel mt-8 max-w-2xl p-6">
-        <h2 className="text-lg font-semibold">Practice drawing</h2>
+      <section className="panel mt-6 max-w-2xl p-6 sm:p-8">
+        <p className="eyebrow">A private simulation</p>
+        <h2 className="mt-2 text-lg font-semibold">Practice drawing</h2>
         <p className="mt-2 text-sm text-slate-400">
           Pick one number from 1 to 16. A match earns {matchingCredits} practice credits; each simulated ticket
           costs {ticketCost}. The chance of a match is 1 in 16.
@@ -61,7 +61,7 @@ export function LotteryPreviewPage() {
           Browser-side draws are not suitable for real gambling.
         </p>
 
-        <p className="mt-5 font-semibold">Practice credits: {credits}</p>
+        <p className="mt-6 rounded-xl border border-slate-700/40 bg-ink p-4 font-semibold">Practice credits: {credits}</p>
         <label className="mt-5 block text-sm" htmlFor="lottery-number">Your number</label>
         <select
           className="field mt-2"
@@ -89,5 +89,6 @@ export function LotteryPreviewPage() {
         )}
       </section>
     </main>
+    </>
   );
 }

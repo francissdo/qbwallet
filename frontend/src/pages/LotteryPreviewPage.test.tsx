@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { LotteryPreviewPage } from "./LotteryPreviewPage";
 
-const auth = vi.hoisted(() => ({ token: null as string | null, mfaComplete: false }));
+const auth = vi.hoisted(() => ({ token: null as string | null, mfaComplete: false, setToken: vi.fn() }));
 vi.mock("../auth/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("./LoginPage", () => ({ LoginPage: () => <h1>Sign in</h1> }));
 vi.mock("./MfaPage", () => ({ MfaPage: () => <h1>Complete MFA</h1> }));
