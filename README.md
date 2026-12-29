@@ -59,14 +59,14 @@ $env:Api__PublicOrigin = "https://api.example.test"
 $env:Frontend__Origin = "https://wallet.example.test"
 ```
 
-For a **new, empty** SQL Server database, restore the pinned EF tool and apply the initial migration after setting `ConnectionStrings__WalletDb`:
+For a **new, empty** SQL Server database, restore the pinned EF tool and apply the migrations after setting `ConnectionStrings__WalletDb`:
 
 ```powershell
 dotnet tool restore --add-source https://api.nuget.org/v3/index.json
 dotnet ef database update --project src\QBWallet.Infrastructure\QBWallet.Infrastructure.csproj --startup-project src\QBWallet.Infrastructure\QBWallet.Infrastructure.csproj
 ```
 
-Do not apply the initial migration blindly to an existing database; back it up and establish an appropriate migration baseline first.
+For a database already managed by these migrations, back it up before applying pending migrations with the same command. Do not apply the initial migration blindly to an existing database without migration history; establish an appropriate baseline first.
 
 Create a Vault Transit key and grant the API identity only the encrypt/decrypt capabilities required for that key. The app uses Transit to wrap random per-operation data-encryption keys; local AEAD algorithms never persist the raw data key. `VAULT-TRANSIT` is an alternative provider that encrypts the seed directly through Vault. Vault Transit ciphertext contains its own key revision, while `KeyVersion` is the wallet's application-level migration revision.
 
@@ -87,6 +87,14 @@ Only HTTP URLs with a loopback IP and no path or embedded credentials are accept
 
 With Vault configured, the dashboard can create or recover a **test-only** wallet. Creation returns an English 24-word BIP-39 phrase once; save it securely before closing the dialog. Recovery accepts a valid English BIP-39 phrase without an additional passphrase. Both use the first native SegWit address at `m/84'/1'/0'/0/0`; the phrase is stored encrypted through the existing Vault-backed provider. Never enter a real wallet's phrase. Balances, chain indexing, additional addresses, and sending are not implemented.
 
+## Marketplace preview
+
+MFA-authenticated users can create one store, manage priced USD listings and inventory, browse listings, and add products to a session-only cart. Inventory updates use revisions to detect conflicting edits. Cart prices and quantities are estimates, are not reserved, and do not adjust inventory.
+
+Each listing can have one owner-only private file of up to 2,000,000 bytes; uploads are limited to five per minute per account. Files are stored in the application database, are not scanned, and cannot be accessed by buyers. Deleting a listing also deletes its file. The BTC conversion calculator uses a manually entered rate, not a live quote.
+
+This is a test preview: checkout, payment, orders, customer delivery, exchange execution, moderation, and production storage controls are not implemented. Do not use it to sell or transfer real goods, assets, or money.
+
 ## Project layout
 
 ```text
@@ -101,7 +109,7 @@ tests/QBWallet.Infrastructure.Tests/  AEAD and key-migration tests
 
 Run backend validation with `dotnet test QBWallet.sln --no-restore`, and frontend tests and build with `npm test` and `npm run build` in `frontend`. Most API tests use an in-memory database and test key protector. Optional integration tests run when these variables are set:
 
-- `QBWALLET_TEST_SQL`: a **dedicated, already migrated test database**. The tests insert and remove their own users and wallets.
+- `QBWALLET_TEST_SQL`: a **dedicated, already migrated test database**. The tests insert and remove their own users, wallets, stores, and listings.
 - `QBWALLET_TEST_VAULT_ADDRESS`, `QBWALLET_TEST_VAULT_TOKEN`, `QBWALLET_TEST_VAULT_KEY`: an isolated Vault with a pre-created Transit key.
 - `QBWALLET_TEST_RPC_URL`, `QBWALLET_TEST_RPC_USER`, `QBWALLET_TEST_RPC_PASSWORD`: an isolated local Bitcoin Core regtest node.
 

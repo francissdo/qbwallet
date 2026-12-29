@@ -15,7 +15,7 @@ namespace QBWallet.Infrastructure.Tests;
 public sealed class BitcoinNodeApiTests
 {
     [Fact]
-    public async Task Initial_migration_matches_runtime_database_model()
+    public async Task Migrations_match_runtime_database_model()
     {
         await using var factory = new NodeApiFactory();
         using var scope = factory.Services.CreateScope();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Modal } from "../components/Modal";
@@ -195,7 +195,7 @@ export function WalletDashboard() {
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">QBWallet</p>
           <h1 className="mt-2 text-2xl font-semibold">Wallet overview</h1>
         </div>
-        <button className="button-secondary" onClick={signOut}>Sign out</button>
+        <div className="flex gap-2"><Link className="button-secondary" to="/marketplace">Marketplace</Link><button className="button-secondary" onClick={signOut}>Sign out</button></div>
       </header>
 
       <section className="panel mt-8 p-6" aria-label="Bitcoin regtest node">

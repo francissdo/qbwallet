@@ -16,7 +16,7 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229180938_InitialCreate";
+    public override string LastMigrationId => "20261229183113_AddMarketplaceAttachments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -224,6 +224,100 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("CryptoWallets");
             });
 
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceAttachment", b =>
+            {
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<string>("FileName")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.HasKey("ProductId");
+
+                b.ToTable("MarketplaceAttachments");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceProduct", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("nvarchar(4000)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<long>("PriceCents")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Stock")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("StoreId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StoreId");
+
+                b.ToTable("MarketplaceProducts");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceStore", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId")
+                    .IsUnique();
+
+                b.ToTable("MarketplaceStores");
+            });
+
         modelBuilder.Entity("QBWallet.Domain.Entities.TransactionRecord", b =>
             {
                 b.Property<Guid>("Id")
@@ -393,6 +487,37 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceAttachment", b =>
+            {
+                b.HasOne("QBWallet.Domain.Entities.MarketplaceProduct", "Product")
+                    .WithOne("Attachment")
+                    .HasForeignKey("QBWallet.Domain.Entities.MarketplaceAttachment", "ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Product");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceProduct", b =>
+            {
+                b.HasOne("QBWallet.Domain.Entities.MarketplaceStore", "Store")
+                    .WithMany("Products")
+                    .HasForeignKey("StoreId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Store");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceStore", b =>
+            {
+                b.HasOne("QBWallet.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("QBWallet.Domain.Entities.TransactionRecord", b =>
             {
                 b.HasOne("QBWallet.Domain.Entities.CryptoWallet", "Wallet")
@@ -407,6 +532,16 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("QBWallet.Domain.Entities.CryptoWallet", b =>
             {
                 b.Navigation("Transactions");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceProduct", b =>
+            {
+                b.Navigation("Attachment");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceStore", b =>
+            {
+                b.Navigation("Products");
             });
 #pragma warning restore 612, 618
     }

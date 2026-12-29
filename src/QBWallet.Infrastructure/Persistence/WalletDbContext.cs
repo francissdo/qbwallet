@@ -11,6 +11,9 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
 {
     public DbSet<CryptoWallet> CryptoWallets => Set<CryptoWallet>();
     public DbSet<TransactionRecord> TransactionRecords => Set<TransactionRecord>();
+    public DbSet<MarketplaceStore> MarketplaceStores => Set<MarketplaceStore>();
+    public DbSet<MarketplaceProduct> MarketplaceProducts => Set<MarketplaceProduct>();
+    public DbSet<MarketplaceAttachment> MarketplaceAttachments => Set<MarketplaceAttachment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -44,6 +47,34 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
             entity.HasOne(record => record.Wallet)
                 .WithMany(wallet => wallet.Transactions)
                 .HasForeignKey(record => record.CryptoWalletId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MarketplaceStore>(entity =>
+        {
+            entity.HasIndex(store => store.OwnerId).IsUnique();
+            entity.Property(store => store.Name).HasMaxLength(100).IsRequired();
+            entity.Property(store => store.Description).HasMaxLength(2000).IsRequired();
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(store => store.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MarketplaceProduct>(entity =>
+        {
+            entity.HasIndex(product => product.StoreId);
+            entity.Property(product => product.Name).HasMaxLength(120).IsRequired();
+            entity.Property(product => product.Description).HasMaxLength(4000).IsRequired();
+            entity.Property(product => product.Revision).IsConcurrencyToken();
+            entity.HasOne(product => product.Store).WithMany(store => store.Products)
+                .HasForeignKey(product => product.StoreId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MarketplaceAttachment>(entity =>
+        {
+            entity.HasKey(attachment => attachment.ProductId);
+            entity.Property(attachment => attachment.FileName).HasMaxLength(120).IsRequired();
+            entity.Property(attachment => attachment.Content).IsRequired();
+            entity.HasOne(attachment => attachment.Product).WithOne(product => product.Attachment)
+                .HasForeignKey<MarketplaceAttachment>(attachment => attachment.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
