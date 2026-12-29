@@ -163,6 +163,7 @@ public sealed class RegtestWalletApiTests
             var options = optionsBuilder.Options;
             builder.ConfigureServices(services =>
             {
+                services.UseTestVault();
                 services.RemoveAll<WalletDbContext>();
                 services.AddScoped(_ => new WalletDbContext(options));
                 if (!useLiveServices)

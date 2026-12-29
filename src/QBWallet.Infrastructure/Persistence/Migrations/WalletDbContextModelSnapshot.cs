@@ -16,7 +16,7 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229205042_AddAdminModule";
+    public override string LastMigrationId => "20261229211433_AddSystemLog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -369,6 +369,62 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("CryptoWallets");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.LogEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("AtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("EventId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Exception")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int>("Level")
+                    .HasColumnType("int");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("nvarchar(4000)");
+
+                b.Property<string>("Path")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("Server")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("TraceId")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                var key = b.HasKey("Id");
+
+                SqlServerKeyBuilderExtensions.IsClustered(key, false);
+
+                var index = b.HasIndex("AtUtc");
+
+                SqlServerIndexBuilderExtensions.IsClustered(index);
+
+                b.HasIndex("Level", "AtUtc");
+
+                b.ToTable("LogEntries");
             });
 
         modelBuilder.Entity("QBWallet.Domain.Entities.Lottery", b =>

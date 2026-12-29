@@ -31,7 +31,7 @@ public static class VaultClientFactory
             "Vault:Address must use HTTPS. HTTP is allowed only for a loopback IP in Development with Vault:AllowInsecureLoopback enabled.");
     }
 
-    public static IVaultClient Create(IConfiguration configuration, IHostEnvironment environment)
+    public static IVaultClient Create(IConfiguration configuration, IHostEnvironment environment, TimeSpan? timeout = null)
     {
         ValidateAddress(configuration, environment);
         var token = configuration["Vault:Token"];
@@ -50,6 +50,8 @@ public static class VaultClientFactory
                     throw new InvalidOperationException("Vault's HTTP handler does not support redirect protection.");
             }
         };
+        if (timeout is not null)
+            settings.VaultServiceTimeout = timeout;
         return new VaultClient(settings);
     }
 }

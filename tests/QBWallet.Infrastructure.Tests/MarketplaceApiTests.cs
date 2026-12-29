@@ -287,6 +287,7 @@ public sealed class MarketplaceApiTests
             var options = optionsBuilder.Options;
             builder.ConfigureServices(services =>
             {
+                services.UseTestVault();
                 services.RemoveAll<WalletDbContext>();
                 services.AddScoped(_ => new WalletDbContext(options));
             });

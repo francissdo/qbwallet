@@ -7,10 +7,12 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using QBWallet.Domain.Entities;
 using QBWallet.Infrastructure.Identity;
 using QBWallet.Infrastructure.Persistence;
 using QBWallet.WebApi.Controllers;
+using QBWallet.WebApi.Logging;
 using QBWallet.WebApi.Security;
 
 namespace QBWallet.Infrastructure.Tests;
@@ -129,6 +131,67 @@ public sealed class AdminApiTests
         await factory.UpdateAsync(async db => Assert.Equal(3, (await db.MarketplaceProducts.SingleAsync()).Stock));
     }
 
+    [Fact]
+    public async Task The_application_is_offline_while_vault_is_unavailable()
+    {
+        await using var factory = new AdminFactory();
+        var id = await factory.AddUserAsync("user@example.test");
+        using var client = factory.ClientFor(id);
+        var vault = factory.Services.GetRequiredService<TestSettingsVault>();
+        var monitor = factory.Services.GetServices<IHostedService>().OfType<VaultMonitor>().Single();
+
+        vault.Fails = true;
+        await monitor.CheckAsync(default);
+        await monitor.CheckAsync(default);
+        var offline = await client.GetAsync("/api/lottery");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, offline.StatusCode);
+        Assert.Contains("offline", await offline.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/health/ready")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
+
+        vault.Fails = false;
+        await monitor.CheckAsync(default);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/lottery")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Log_settings_are_saved_to_vault_without_exposing_the_mail_password()
+    {
+        await using var factory = new AdminFactory();
+        var id = await factory.AddUserAsync("admin@example.test");
+        await factory.GrantAsync("admin@example.test");
+        using var client = factory.ClientFor(id);
+        var vault = factory.Services.GetRequiredService<TestSettingsVault>();
+        var settings = new LogSettings
+        {
+            Smtp = new SmtpSettings { Host = "smtp.example.test", From = "alerts@example.test", Username = "mailer" }
+        };
+        Task<HttpResponseMessage> SaveAsync(LogSettings changed, string? password, int version) =>
+            client.PutAsJsonAsync("/api/admin/logs/settings", new { settings = changed, password, version, reason = Reason });
+
+        Assert.Equal(HttpStatusCode.OK, (await SaveAsync(settings, "s3cret-mail", 0)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await SaveAsync(settings, null, 0)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SaveAsync(settings with { RetentionDays = 7 }, null, 1)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await SaveAsync(settings with { Smtp = settings.Smtp with { Host = "other.example.test" } }, null, 2)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SaveAsync(settings with { MinimumLevel = "None" }, null, 2)).StatusCode);
+        Assert.Equal(("s3cret-mail", 7), (vault.Stored.Settings.Smtp.Password, vault.Stored.Settings.RetentionDays));
+
+        Assert.DoesNotContain("s3cret-mail", await client.GetStringAsync("/api/admin/logs/settings"));
+        await factory.UpdateAsync(async db => Assert.DoesNotContain(
+            await db.AdminAuditEntries.ToListAsync(), entry => entry.Details.Contains("s3cret-mail")));
+
+        // The saves above are events too, and reach the database through the background writer.
+        var entries = string.Empty;
+        for (var attempt = 0; attempt < 50 && !entries.Contains("/api/admin/logs/settings returned 200"); attempt++)
+        {
+            await Task.Delay(100);
+            entries = await client.GetStringAsync("/api/admin/logs?level=Information");
+        }
+        Assert.Contains("/api/admin/logs/settings returned 200", entries);
+        Assert.DoesNotContain("s3cret-mail", entries);
+    }
+
     private static Task<HttpResponseMessage> ActAsync(HttpClient client, Guid id, string action) =>
         client.PostAsJsonAsync($"/api/admin/users/{id}/actions", new { action, reason = Reason });
 
@@ -148,6 +211,7 @@ public sealed class AdminApiTests
             builder.UseSetting("ConnectionStrings:WalletDb", "Server=localhost;Database=unused");
             builder.ConfigureServices(services =>
             {
+                services.UseTestVault();
                 services.RemoveAll<DbContextOptions>();
                 services.RemoveAll<DbContextOptions<WalletDbContext>>();
                 services.RemoveAll<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<WalletDbContext>>();

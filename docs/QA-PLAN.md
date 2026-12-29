@@ -103,7 +103,7 @@ Record pass/fail/skip counts and exit codes. The backend defaults to in-memory/m
 | MKT-19 | P0 | Submit the same API order request (same `requestId`) twice. | The original order is returned; stock drops only once. |
 | MKT-20 | P0 | As B cancel a placed order; as A fulfil another; try to change a closed order, and as a third user change either. | Cancel returns stock and leaves sales totals; fulfil shows **Fulfilled**; closed orders return 409; other users get 404. B cannot fulfil. |
 | AUTH-14 | P0 | In an isolated account, enter five invalid authenticator codes (respecting the rate limit), then a valid one. | The account is temporarily locked and returns 429; a valid code works after the lockout expires. |
-| OPS-01 | P1 | Request `/health/live` and `/health/ready` with the database available, then unavailable. | Both return 200; with the database down, live stays 200 and ready returns 503. |
+| OPS-01 | P1 | Request `/health/live` and `/health/ready` with Vault and the database available, then with the database unavailable. | Both return 200; with the database down, live stays 200 and ready returns 503. |
 | MKT-14 | P1 | Add a cart item, leave Marketplace and return, then repeat with a page refresh. | The cart is empty on return/refresh; a refresh may also require sign-in. Persistent listings remain. |
 | MKT-15 | P1 | Confirm and cancel removal of separate disposable listings. | Cancel keeps the listing; confirm removes it and its private file. Other listings remain. |
 | MKT-16 | P2 | At 320 CSS pixels and desktop size, browse a listing with a 120-character unbroken test name and a long store name; tab through controls. | Text wraps, controls remain usable, focus is visible, and the page has no unintended horizontal overflow. |
@@ -168,6 +168,22 @@ Grant one test account the role with `grant-admin.bat <email>`; keep a second, o
 | ADM-12 | P1 | Change commission and lottery limits. | Applies to new orders and pools only. |
 | ADM-13 | P0 | Cancel an order as admin; try to reopen it. Cancel an open pool. | Stock returns once and reopening is refused; every ticket is refunded. |
 | ADM-14 | P1 | Correct and remove a product; correct its store. | Saved and logged; past orders remain. |
+
+### Logging, alerts and Vault availability
+
+Use an isolated environment with a test mail server and at least one administrator. See [Logging](LOGGING.md).
+
+| ID | Priority | Steps | Expected result |
+|---|---|---|---|
+| LOG-01 | P1 | In **Admin > Logs**, save a mail server, password and recipient, then **Send test email**. Reload the tab. | The email arrives; the password is not shown; the audit log records the change without it. |
+| LOG-02 | P1 | Change the mail server without retyping the password; save with a public server and security `None`; save from two windows. | All three are rejected (the last as a conflict). |
+| LOG-03 | P1 | Perform a change, then search Logs for its path. Try each level filter and Newer/Older. | The request appears with its status; filters and paging work. |
+| LOG-04 | P0 | Make the database unavailable, use the app, then restore it (allow up to a minute). | One offline email and one recovery email; files appear in `App_Data\logspool` and are gone after recovery; each entry is in Logs once. |
+| LOG-05 | P0 | Restart the API while the database is down, then restore the database. | The saved files are still copied and removed. |
+| LOG-06 | P0 | Stop or seal Vault with the app open, then restore it. | Within about 20 seconds requests return 503 and the offline page shows; `/health/live` stays 200, `/health/ready` is 503; the page reconnects by itself. |
+| LOG-07 | P0 | Start the API with Vault stopped or not configured. | The API runs but stays offline until Vault is reachable (or is configured and restarted). |
+| LOG-08 | P0 | Fail a sign-in and a request carrying a test token or password in an error path; inspect Logs and the backlog files. | No password, token or secret appears. |
+| LOG-09 | P1 | As an ordinary user, call `/api/admin/logs` and `/api/admin/logs/settings`. | 403. |
 
 ## 9. Cross-cutting, accessibility, and resilience
 

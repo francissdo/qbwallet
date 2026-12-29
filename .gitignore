@@ -11,6 +11,8 @@
 .env.*
 !.env.example
 start-debug.local.bat
+# Log entries waiting for the database
+App_Data/
 *.user
 *.suo
 *.cache

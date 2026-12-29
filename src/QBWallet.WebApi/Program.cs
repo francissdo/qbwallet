@@ -13,6 +13,7 @@ using QBWallet.Infrastructure.Bitcoin;
 using QBWallet.Infrastructure.Cryptography;
 using QBWallet.Infrastructure.Identity;
 using QBWallet.Infrastructure.Persistence;
+using QBWallet.WebApi.Logging;
 using QBWallet.WebApi.Security;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +31,7 @@ var frontendOrigin = builder.Configuration["Frontend:Origin"] ?? "http://localho
 if (builder.Configuration["Vault:Address"] is not null)
     VaultClientFactory.ValidateAddress(builder.Configuration, builder.Environment);
 
+builder.AddAppLogging();
 builder.Services.AddDbContext<WalletDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
@@ -187,6 +189,8 @@ app.Use(async (context, next) =>
 
 app.UseHttpsRedirection();
 app.UseCors();
+app.UseVaultGate();
+app.UseRequestLogging();
 app.UseAuthentication();
 app.UseRateLimiter();
 // Suspension applies at once, without waiting for the access token to expire.
@@ -205,8 +209,8 @@ app.Use(async (context, next) =>
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health/live", () => Results.Text("Healthy"));
-app.MapGet("/health/ready", async (WalletDbContext db, CancellationToken cancellationToken) =>
-    await db.Database.CanConnectAsync(cancellationToken)
+app.MapGet("/health/ready", async (WalletDbContext db, SystemStatus system, CancellationToken cancellationToken) =>
+    system.VaultAvailable && await db.Database.CanConnectAsync(cancellationToken)
         ? Results.Text("Healthy")
         : Results.Text("Unhealthy", statusCode: StatusCodes.Status503ServiceUnavailable));
 

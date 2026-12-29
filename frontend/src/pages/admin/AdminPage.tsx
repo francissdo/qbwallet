@@ -4,6 +4,7 @@ import { useAppConfig } from "../../appConfig";
 import { AppHeader } from "../../components/AppHeader";
 import { Modal } from "../../components/Modal";
 import { ChangeContext, errorText, Field, type Change } from "./common";
+import { LogsTab } from "./LogsTab";
 import { AuditTab, CatalogTab, LotteriesTab, OrdersTab, OverviewTab } from "./OperationsTabs";
 import { SettingsTab } from "./SettingsTab";
 import { UsersTab } from "./UsersTab";
@@ -16,6 +17,7 @@ const tabs = {
   Catalog: CatalogTab,
   Lotteries: LotteriesTab,
   "Audit log": AuditTab,
+  Logs: LogsTab,
 };
 
 type Pending = { title: string; send: (reason: string) => Promise<unknown> };

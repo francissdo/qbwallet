@@ -22,6 +22,7 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
     public DbSet<LotterySettings> LotterySettings => Set<LotterySettings>();
     public DbSet<AppSettings> AppSettings => Set<AppSettings>();
     public DbSet<AdminAuditEntry> AdminAuditEntries => Set<AdminAuditEntry>();
+    public DbSet<LogEntry> LogEntries => Set<LogEntry>();
 
     public static readonly Guid AdminRoleId = new("7f3a1c52-9d4e-4b6a-8f21-5c0e2b7a9d10");
 
@@ -47,6 +48,19 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
             entity.Property(settings => settings.Revision).IsConcurrencyToken();
             entity.ToTable(table => table.HasCheckConstraint("CK_AppSettings_Singleton", "[Id] = 1"));
             entity.HasData(new AppSettings());
+        });
+
+        builder.Entity<LogEntry>(entity =>
+        {
+            entity.HasKey(entry => entry.Id).IsClustered(false);
+            entity.Property(entry => entry.Id).ValueGeneratedNever();
+            entity.HasIndex(entry => entry.AtUtc).IsClustered();
+            entity.HasIndex(entry => new { entry.Level, entry.AtUtc });
+            entity.Property(entry => entry.Category).HasMaxLength(LogEntry.CategoryLength).IsRequired();
+            entity.Property(entry => entry.Message).HasMaxLength(LogEntry.MessageLength).IsRequired();
+            entity.Property(entry => entry.TraceId).HasMaxLength(64);
+            entity.Property(entry => entry.Path).HasMaxLength(LogEntry.PathLength);
+            entity.Property(entry => entry.Server).HasMaxLength(100).IsRequired();
         });
 
         // No link to users, so the history survives account changes.

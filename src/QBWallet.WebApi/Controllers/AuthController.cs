@@ -18,7 +18,8 @@ public sealed class AuthController(
     UserManager<ApplicationUser> userManager,
     JwtTokenIssuer tokenIssuer,
     IConfiguration configuration,
-    WalletDbContext db) : ControllerBase
+    WalletDbContext db,
+    ILogger<AuthController> logger) : ControllerBase
 {
     [HttpGet("external/{provider}")]
     [AllowAnonymous]
@@ -47,11 +48,17 @@ public sealed class AuthController(
     {
         var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null)
+        {
+            logger.LogWarning("External sign-in did not complete.");
             return Unauthorized(new { error = "External authentication did not complete." });
+        }
 
         var user = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
         if (user?.IsSuspended == true)
+        {
+            logger.LogWarning("Suspended user {UserId} tried to sign in.", user.Id);
             return StatusCode(StatusCodes.Status403Forbidden, new { error = "Your account is suspended. Contact support." });
+        }
         if (user is null)
         {
             if (!(await db.CurrentAppSettingsAsync(HttpContext.RequestAborted)).RegistrationOpen)
@@ -76,6 +83,7 @@ public sealed class AuthController(
                 await userManager.DeleteAsync(user);
                 return BadRequest(new { errors = linked.Errors.Select(error => error.Code) });
             }
+            logger.LogInformation("User {UserId} registered with {Provider}.", user.Id, info.LoginProvider);
         }
 
         var pendingToken = tokenIssuer.Issue(user, "oauth", mfaPending: true);
@@ -139,6 +147,7 @@ public sealed class AuthController(
         if (!valid)
         {
             await userManager.AccessFailedAsync(user);
+            logger.LogWarning("Invalid authenticator code for user {UserId}.", user.Id);
             return Unauthorized(new { error = "The authenticator code is invalid." });
         }
         await userManager.ResetAccessFailedCountAsync(user);
@@ -151,6 +160,7 @@ public sealed class AuthController(
         }
 
         var accessToken = tokenIssuer.Issue(user, "mfa", mfaPending: false);
+        logger.LogInformation("User {UserId} signed in.", user.Id);
         return Ok(new
         {
             accessToken = accessToken.Token,

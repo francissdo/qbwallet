@@ -41,6 +41,10 @@ If a code fails, check that the authenticator device's time is synchronized and 
 
 Select **Sign out** in the top navigation. The access token is kept in browser memory, not as a persistent login: refreshing the page or opening a new tab may require sign-in again. Sessions also expire; sign in and complete MFA again when prompted. Signing out clears this browser's session; it does not provide a server-side session-revocation or account-deletion screen.
 
+### "QBWallet is offline"
+
+A required service is down and nothing can be done in the app until it returns. Leave the page open: it reconnects by itself, or select **Try again**. Anything you were typing is cleared. Afterwards, check whether your last action was saved before repeating it.
+
 ## 3. Use a regtest wallet
 
 Regtest is an isolated Bitcoin testing network. Its coins have no real value. Wallet creation and recovery require a connected regtest node and working Vault service; the buttons are disabled if node status is unavailable.

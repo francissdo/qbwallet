@@ -59,6 +59,7 @@ public sealed class BitcoinNodeApiTests
             builder.UseSetting("Authentication:Facebook:AppSecret", "test");
             builder.ConfigureServices(services =>
             {
+                services.UseTestVault();
                 services.RemoveAll<RegtestNodeClient>();
                 services.AddSingleton(new RegtestNodeClient(false, null, null, null, new HttpClient()));
                 if (!useSqlServerModel)

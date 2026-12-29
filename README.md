@@ -8,6 +8,7 @@
 - [Legal and financial drafts](docs/legals/README.md): NDA, disclaimers, licensing checklist, disclosures, ownership, and budget; attorney and accountant review required.
 - [User manual](docs/USER-MANUAL.md) and [illustrated Word manual](docs/QBWallet-Illustrated-User-Manual.docx): available workflows and preview limitations.
 - [Support and administration manual](docs/ADMIN-MANUAL.md): troubleshooting and operational handoff.
+- [Logging, alerts and Vault availability](docs/LOGGING.md): outage behaviour, settings and Vault deployment advice.
 - [QA execution guide](docs/QA-PLAN.md): test cases, prerequisites, and blocked requirements.
 - [Architecture and flow diagrams](docs/diagrams): editable PowerPoint files; `13-planned-features.pptx` shows proposals that are not implemented.
 
@@ -15,7 +16,9 @@
 
 From Command Prompt in the repository root, run `start-debug.bat`. It builds the Debug configuration, then starts the API (`http://localhost:5000`) and the UI (`http://localhost:5173`) in separate windows. By default it creates and migrates a `QBWalletDev` database on SQL Server LocalDB.
 
-Sign-in needs real Google or Facebook OAuth credentials, and wallet creation/recovery needs Vault. Set these, using the variable names under [Local configuration](#local-configuration), in a git-ignored `start-debug.local.bat` with lines such as `set "Authentication__Google__ClientId=..."`. Register `http://localhost:5000/signin-google` or `http://localhost:5000/signin-facebook` as the redirect URI.
+Sign-in needs real Google or Facebook OAuth credentials. Set them, using the variable names under [Local configuration](#local-configuration), in a git-ignored `start-debug.local.bat` with lines such as `set "Authentication__Google__ClientId=..."`. Register `http://localhost:5000/signin-google` or `http://localhost:5000/signin-facebook` as the redirect URI.
+
+The API stays offline without Vault. Install it once with `winget install Hashicorp.Vault`, then open a new command prompt. Unless you set `Vault__Address`, `start-debug.bat` starts, initializes and unseals a development-only Vault in a minimized window and creates the Transit key; its data is kept in `%LOCALAPPDATA%\QBWallet\vault`. See [Logging and Vault](docs/LOGGING.md#local-vault-and-remote-vault).
 
 ## CLI setup
 
@@ -43,6 +46,7 @@ dotnet add src\QBWallet.WebApi package Microsoft.AspNetCore.Authentication.JwtBe
 dotnet add src\QBWallet.WebApi package Microsoft.Bcl.Cryptography --version 11.0.1 --no-restore
 dotnet add src\QBWallet.WebApi package FluentValidation.AspNetCore --version 11.3.0 --no-restore
 dotnet add src\QBWallet.WebApi package Microsoft.Extensions.Http.Resilience --version 11.0.0 --no-restore
+dotnet add src\QBWallet.WebApi package MailKit --version 5.2.1 --no-restore
 dotnet restore QBWallet.sln --source https://api.nuget.org/v3/index.json
 
 npm create vite@latest frontend -- --template react-ts
@@ -87,6 +91,8 @@ For a database already managed by these migrations, back it up before applying p
 
 Create a Vault Transit key and grant the API identity only the encrypt/decrypt capabilities required for that key. The app uses Transit to wrap random per-operation data-encryption keys; local AEAD algorithms never persist the raw data key. `VAULT-TRANSIT` is an alternative provider that encrypts the seed directly through Vault. Vault Transit ciphertext contains its own key revision, while `KeyVersion` is the wallet's application-level migration revision.
 
+Vault is mandatory: the API refuses requests while it cannot reach it. Besides the Transit key, the application needs a KV version 2 mount (`secret` by default) for its logging settings; the required policy and optional variables are in [Logging and Vault](docs/LOGGING.md#settings).
+
 Vault requires an HTTPS URL and a trusted certificate. Redirects are disabled. For an isolated local Vault without TLS, HTTP is allowed only in the Development environment when `Vault__AllowInsecureLoopback=true` is explicitly set and the address uses a loopback IP such as `http://127.0.0.1:8200`. Never enable this exception for real secrets.
 
 Set Google and Facebook OAuth redirect URIs to the API's `/signin-google` and `/signin-facebook` callback paths. Configure HTTPS and trusted reverse-proxy forwarded headers in production. The development `Api:PublicOrigin` and `Frontend:Origin` values are intentionally local-only.
@@ -118,11 +124,11 @@ This is a test preview: payment, shipping, refunds, customer delivery, exchange 
 
 ## Health checks and CI
 
-`GET /health/live` reports that the API process is running; `GET /health/ready` also checks the database and returns 503 if it is unreachable. GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs backend tests, frontend tests and the UI build; Dependabot proposes weekly updates.
+`GET /health/live` reports that the API process is running; `GET /health/ready` also checks Vault and the database and returns 503 if either is unreachable. GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs backend tests, frontend tests and the UI build; Dependabot proposes weekly updates.
 
 ## Admin console
 
-Sign in once, then run `grant-admin.bat you@example.com` from the repository root to make that account an administrator. The **Admin** menu lets you change the application name, theme, accent colour and announcement, pause features or registrations, set commissions and lottery limits, support users (profile corrections, suspension, unlock, authenticator reset, practice credits), correct orders and listings, cancel lotteries and read the audit log. Run `start-debug.bat` or apply migrations first. See the [admin manual](docs/ADMIN-MANUAL.md#2-admin-console).
+Sign in once, then run `grant-admin.bat you@example.com` from the repository root to make that account an administrator. The **Admin** menu lets you change the application name, theme, accent colour and announcement, pause features or registrations, set commissions and lottery limits, support users (profile corrections, suspension, unlock, authenticator reset, practice credits), correct orders and listings, cancel lotteries, read the audit log and the application log, and configure logging and outage alerts. Run `start-debug.bat` or apply migrations first. See the [admin manual](docs/ADMIN-MANUAL.md#2-admin-console).
 
 ## Commission settings
 

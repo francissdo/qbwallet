@@ -163,6 +163,7 @@ public sealed class LotteryApiTests
             builder.UseSetting("Authentication:Facebook:AppSecret", "test");
             builder.ConfigureServices(services =>
             {
+                services.UseTestVault();
                 services.RemoveAll<WalletDbContext>();
                 services.AddScoped(_ => new WalletDbContext(_options));
             });

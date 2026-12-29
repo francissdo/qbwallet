@@ -33,6 +33,7 @@ Every change asks for a reason (5 to 500 characters) and is recorded with the ti
 | Catalog | Search by product or store name (50 newest matches). Correct or remove a product and correct its store's name and description. A store with no products cannot be reached here. |
 | Lotteries | The 50 newest pools. Cancel an open pool and refund every ticket. Seeds, tickets and results cannot be edited. |
 | Audit log | All administrative changes, newest first. |
+| Logs | Database and Vault status, application log entries (filter and search), logging settings, outage alert recipients, mail server and a test email. See [Logging](LOGGING.md). |
 
 ### What changes do
 
@@ -55,7 +56,7 @@ The console never shows recovery phrases, private keys or authenticator secrets,
 5. Escalate with sanitized evidence to the service owner. For a suspected security or secret-exposure incident, follow the incident process immediately.
 6. Confirm the outcome with the requester. Do not claim a wallet, balance, order, file, payment, or drawing was recovered unless its actual state was independently verified.
 
-Customer data may be sensitive even in test environments. Apply least-privilege access, retention, and approved redaction rules. The audit log covers administrator changes only, not what was viewed or what users did; use the organization's existing ticketing and operational logging for that.
+Customer data may be sensitive even in test environments. Apply least-privilege access, retention, and approved redaction rules. The audit log covers administrator changes only, not what was viewed; **Logs** records requests that change something, sign-ins and errors. Use the organization's ticketing for the support history.
 
 ## 4. Triage guide
 
@@ -70,7 +71,7 @@ Customer data may be sensitive even in test environments. Apply least-privilege 
 | Refresh or new tab asks for sign-in | Tokens are stored in browser memory and there is no refresh-token flow. | Sign in and complete MFA again. The marketplace cart is also ephemeral. Lottery tickets and credits are saved. |
 | Session expires | The pending MFA token lasts 5 minutes and the completed-MFA token 15 minutes; validation permits a small clock skew. No automatic refresh exists. | Sign in again. Avoid promising that idle time alone is the expiry trigger. |
 | Wallet creation/recovery disabled | The frontend disables these actions when node status cannot be loaded. A valid regtest connection is needed; Vault and database are also required to create/recover. | Check the node status and services in the isolated environment. Do not ask for a phrase. |
-| Wallet operation fails | API, SQL, Vault, node, configuration, or rate limit may be involved. The UI presents a general error for several failures. | Record sanitized status/time and check service logs and dependencies. A 503 is commonly a node problem; Vault or database errors can surface differently. |
+| Wallet operation fails | API, SQL, Vault, node, configuration, or rate limit may be involved. The UI presents a general error for several failures. | Record sanitized status/time and check service logs and dependencies. Search **Admin > Logs** for the path or trace ID. A 503 is commonly a node problem; a Vault outage takes the whole app offline instead. |
 | Invalid or duplicate recovery | Invalid phrase returns 400; the same derived regtest address already registered to the account returns 409. | Ask the user to check their **test** phrase privately and verify whether that wallet is already listed. Never request the phrase. |
 | Missing phrase | The interface displays it once at creation and does not provide a redisplay function. | Do not promise recovery. If appropriate, have the user create a new test wallet under the approved test procedure. |
 | Missing balance, deposit, send, or transaction | Balance indexing, in-app funding, signing, broadcast, and automatic transaction indexing are absent. | Explain the limitation. Existing history is only stored records and is not node-verified. |
@@ -84,6 +85,9 @@ Customer data may be sensitive even in test environments. Apply least-privilege 
 | Disputed lottery result or credit balance | Tickets, prizes and commission are stored. Winners are derived from the published seed. | Ask the user to use **Verify draw**. Check their tickets with the query below. Escalate a mismatch as a security incident. |
 | Lottery will not draw | It draws only when every ticket is sold. | The creator can cancel it for a full refund; after the expiry period any ticket holder can. |
 | Lottery request rejected | 400: disclaimer not accepted or invalid setup. 409: sold out, per-player limit, too few credits, five open lotteries, or a simultaneous change. 429: over 20 lottery actions a minute. | Refresh the page and check tickets before retrying. |
+| "QBWallet is offline" | The API cannot use Vault (`503` with `"offline": true`). Administrators are emailed if mail is configured. | Escalate to the Vault operator at once. Check that Vault is running and unsealed and that the token is valid. The app recovers by itself. |
+| Database offline alert | Users see errors; log entries are saved in the API's `App_Data\logspool` folder. | Escalate to the database operator. Do not delete the folder; it is copied to the database and emptied on recovery. |
+| Finding what happened to a user | **Admin > Logs**, set **Show** to **Everything** and search the user ID, trace ID or path. | Share only sanitized entries. |
 
 ### Commission and lottery settings
 
@@ -109,11 +113,11 @@ Do not edit tickets, seeds or drawn results. Never read an open lottery's `Seed`
 
 ### Useful HTTP distinctions
 
-For authorized debugging only: `400` generally indicates invalid request data; `401` missing/invalid authentication or an invalid MFA code; `403` an authenticated token missing the required MFA policy or admin role, a suspended account, or closed registration; `404` a missing or non-owned resource; `409` a duplicate or stale update; `413` an oversized request; `429` rate limiting; and `503` an unavailable/unconfigured regtest node. These are not exhaustive diagnoses. Do not log bearer tokens or secret-bearing payloads while collecting evidence.
+For authorized debugging only: `400` generally indicates invalid request data; `401` missing/invalid authentication or an invalid MFA code; `403` an authenticated token missing the required MFA policy or admin role, a suspended account, or closed registration; `404` a missing or non-owned resource; `409` a duplicate or stale update; `413` an oversized request; `429` rate limiting; and `503` an unavailable/unconfigured regtest node, or the whole app being offline without Vault. These are not exhaustive diagnoses. Do not log bearer tokens or secret-bearing payloads while collecting evidence.
 
 The `mfa` fixed-window policy allows five requests per minute per account in a process and is used by MFA verification and regtest wallet create/recover. The separate upload policy allows five uploads per minute, and checkout ten, and lottery actions twenty, per account in a process. These are not a shared, distributed production rate limiter. Wait for a new window; avoid repeated retries.
 
-For monitoring, `GET /health/live` checks the API process and `GET /health/ready` also checks the database (503 if unreachable).
+For monitoring, `GET /health/live` checks the API process and `GET /health/ready` also checks Vault and the database (503 if either is unreachable).
 
 ## 5. Environment and service operations
 
@@ -136,7 +140,7 @@ The default frontend is `http://localhost:5173` and the default API base is `htt
 ### Dependency checks
 
 - **SQL Server:** Confirm the configured database is reachable by the application identity and has the expected EF migrations. The API requires a connection string at startup. Do not run migration or cleanup commands against an unknown database. For an existing database, follow the backup and baseline warnings in the README.
-- **Vault:** Check the configured address, trusted TLS certificate, token lifecycle, transit mount/key, and scoped encrypt/decrypt permissions without revealing the token. Remote HTTP is rejected; the explicit HTTP loopback exception is for isolated Development only. Vault client redirects are disabled. The application does not acquire or renew Vault tokens automatically.
+- **Vault:** The whole app is offline without it (see [Logging and Vault](LOGGING.md)). Check the configured address, trusted TLS certificate, token lifecycle, transit mount/key, scoped encrypt/decrypt permissions and read/write access to the logging settings without revealing the token. Remote HTTP is rejected; the explicit HTTP loopback exception is for isolated Development only. Vault client redirects are disabled. The application does not acquire or renew Vault tokens automatically.
 - **Bitcoin Core:** Check `Bitcoin:Regtest:Enabled`, loopback HTTP RPC URL, credentials, process availability, and that the node reports `regtest`. The status endpoint requires completed MFA and can return 503. Do not switch to a real-money network.
 - **OAuth and frontend:** Check exact origin/callback registrations, identity provider availability, and browser network errors. Do not capture callback fragments, bearer tokens, or provider credentials. The frontend removes the pending-token fragment after reading it.
 

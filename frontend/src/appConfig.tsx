@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import axios from "axios";
-import { api } from "./api/client";
+import { api, isOffline } from "./api/client";
 import { useAuth } from "./auth/AuthContext";
 
 export type AppSettings = {
@@ -45,11 +45,19 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(defaults);
   const [me, setMe] = useState<{ token: string; isAdmin: boolean; suspended: boolean } | null>(null);
 
+  const [offline, setOffline] = useState(false);
+  const [recoveries, setRecoveries] = useState(0);
+
   const reload = useCallback(async () => {
     try {
       const { data } = await api.get<AppSettings>("/api/app-settings");
       setSettings(data);
       applyTheme(data);
+      setOffline((wasOffline) => {
+        // Pages opened during the outage have nothing loaded, so they start again.
+        if (wasOffline) setRecoveries((count) => count + 1);
+        return false;
+      });
     } catch {
       // The built-in defaults stay in place if the API cannot be reached.
     }
@@ -58,23 +66,43 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void reload(); }, [reload]);
 
   useEffect(() => {
+    const goOffline = () => setOffline(true);
+    window.addEventListener("qbwallet:offline", goOffline);
+    return () => window.removeEventListener("qbwallet:offline", goOffline);
+  }, []);
+
+  useEffect(() => {
+    if (!offline) return;
+    const timer = window.setInterval(() => void reload(), 5000);
+    return () => window.clearInterval(timer);
+  }, [offline, reload]);
+
+  useEffect(() => {
     if (!token || !mfaComplete) return;
     let active = true;
     api.get<{ isAdmin: boolean }>("/api/me")
       .then(({ data }) => { if (active) setMe({ token, isAdmin: data.isAdmin, suspended: false }); })
       .catch((error: unknown) => {
         const suspended = axios.isAxiosError(error) && error.response?.status === 403;
-        if (active) setMe({ token, isAdmin: false, suspended });
+        // An outage says nothing about the user's role; it is asked again after recovery.
+        if (active && !isOffline(error)) setMe({ token, isAdmin: false, suspended });
       });
     return () => { active = false; };
-  }, [token, mfaComplete]);
+  }, [token, mfaComplete, recoveries]);
 
   const current = token && me?.token === token ? me : null;
   return (
     <AppConfigContext.Provider
       value={{ settings, isAdmin: current?.isAdmin ?? false, adminChecked: current !== null, suspended: current?.suspended ?? false, reload }}
     >
-      {children}
+      {offline && (
+        <main className="page-shell" role="alert">
+          <h1 className="page-title">{settings.appName} is offline</h1>
+          <p className="page-description mt-2">A required service is unavailable. This page reconnects by itself.</p>
+          <button className="button-primary mt-6" type="button" onClick={() => void reload()}>Try again</button>
+        </main>
+      )}
+      <div className={offline ? "hidden" : "contents"}><Fragment key={recoveries}>{children}</Fragment></div>
     </AppConfigContext.Provider>
   );
 }

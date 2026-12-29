@@ -46,7 +46,7 @@ dotnet build "%ROOT%QBWallet.sln" -c Debug --no-restore
 if errorlevel 1 goto :fail
 
 echo.
-echo [2/5] Preparing the database...
+echo [2/5] Preparing the database and Vault...
 if not defined USE_LOCALDB echo Using your ConnectionStrings__WalletDb. Migrations are NOT applied automatically; see README.md.& goto :database_ready
 sqllocaldb start MSSQLLocalDB
 if errorlevel 1 echo ERROR: Could not start SQL Server LocalDB.& goto :fail
@@ -57,6 +57,16 @@ dotnet ef database update --project src\QBWallet.Infrastructure --startup-projec
 if errorlevel 1 popd & goto :fail
 popd
 :database_ready
+
+rem The API stays offline without Vault. A Vault of your own is used when Vault__Address is set.
+if defined Vault__Address goto :vault_ready
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%start-vault-dev.ps1"
+if errorlevel 1 goto :fail
+set /p Vault__Token=<"%LOCALAPPDATA%\QBWallet\vault\token.txt"
+set "Vault__Address=http://127.0.0.1:8200"
+set "Vault__AllowInsecureLoopback=true"
+set "Vault__TransitKeyName=qbwallet-dev"
+:vault_ready
 
 echo.
 echo [3/5] Checking UI packages...
@@ -84,7 +94,6 @@ echo API: http://localhost:5000
 echo UI:  http://localhost:5173
 echo To stop, press Ctrl+C in the "QBWallet API" and "QBWallet UI" windows.
 if defined PLACEHOLDER_OAUTH echo WARNING: Sign-in will not work until you set Google or Facebook credentials in start-debug.local.bat.
-if not defined Vault__Address echo WARNING: Vault is not configured, so wallet creation and recovery will not work.
 if not defined QBWALLET_NO_BROWSER start "" http://localhost:5173
 exit /b 0
 
