@@ -1,0 +1,4 @@
+root = true
+
+[*.{cs,csproj,props,targets,json,ts,tsx,css,html,md,yml,yaml}]
+end_of_line = lf
