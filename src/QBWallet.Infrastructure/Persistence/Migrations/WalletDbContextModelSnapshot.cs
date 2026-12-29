@@ -16,7 +16,7 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229183113_AddMarketplaceAttachments";
+    public override string LastMigrationId => "20261229202512_AddMarketplaceOrders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -241,6 +241,84 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("ProductId");
 
                 b.ToTable("MarketplaceAttachments");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceOrder", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("BuyerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<long>("PlatformFeeCents")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("SellerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Status")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.Property<Guid>("StoreId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("StoreName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<long>("SubtotalCents")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SellerId");
+
+                b.HasIndex("BuyerId", "RequestId", "StoreId")
+                    .IsUnique();
+
+                b.ToTable("MarketplaceOrders");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceOrderLine", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ProductName")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int");
+
+                b.Property<long>("UnitPriceCents")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrderId");
+
+                b.ToTable("MarketplaceOrderLine");
             });
 
         modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceProduct", b =>
@@ -498,6 +576,15 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Product");
             });
 
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceOrderLine", b =>
+            {
+                b.HasOne("QBWallet.Domain.Entities.MarketplaceOrder", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceProduct", b =>
             {
                 b.HasOne("QBWallet.Domain.Entities.MarketplaceStore", "Store")
@@ -532,6 +619,11 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("QBWallet.Domain.Entities.CryptoWallet", b =>
             {
                 b.Navigation("Transactions");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceOrder", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("QBWallet.Domain.Entities.MarketplaceProduct", b =>

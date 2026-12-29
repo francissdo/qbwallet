@@ -12,7 +12,7 @@ The app has three main areas: **Wallet**, **Marketplace**, and **Lottery**. Use 
 | Create or recover a wallet | Bitcoin **regtest** only, if the test node and Vault are available. |
 | View balance or add funds in the app | Not available. |
 | Send crypto or pay a merchant | Not available. |
-| Create a store, list products, and try a cart | Available as a preview; no real checkout or orders. |
+| Create a store, list products, and place orders | Test mode; orders are recorded but no payment or delivery occurs. |
 | Upload a listing file | One private, owner-only test file per listing; no buyer delivery. |
 | Convert currencies | A manually entered BTC-to-USD estimate only; no conversion or live quote. |
 | Play lottery | Private browser simulation using valueless practice credits; no purchase or crypto prize. |
@@ -78,13 +78,16 @@ Under **Upgrade encryption**, choose a wallet and a target algorithm, select **U
 1. Select **Marketplace**. The **Storefront** lists test products and their USD prices and stock.
 2. Use **Refresh**, **Previous products**, and **Next products** to browse. An out-of-stock item's **Add to cart** button is disabled.
 3. Select **Add to cart** for an available listing. Use **+**, **−**, or **Remove** in **Shopping cart**. The per-product quantity is limited to the displayed stock and 99.
-4. The estimated total is displayed in USD. **Checkout unavailable** is disabled: no payment, order, reservation, inventory reduction, receipt, or delivery occurs.
+4. The estimated total is displayed in USD. Select **Place test order (no payment)**. One order is created per store and stock is reduced. No money or crypto is taken and nothing is shipped or delivered. You cannot order from your own store.
+5. Under **Test orders > My purchases**, check the status or select **Cancel order** while it is still **Placed**; cancelling returns the stock.
+
+If a price or stock level changed, remove the item and add it again. If the order could not be confirmed because of a connection problem, select the button again without changing the cart; it is not ordered twice. Check **My purchases** if you are unsure.
 
 Cart entries reflect the product details loaded when they were added; prices or stock may change elsewhere. The cart is not saved and is cleared when you leave or refresh the marketplace page. A listing is not proof of an actual sale.
 
 ### Purchase or pay using crypto
 
-There is **no purchase, checkout, crypto-payment, or buyer-delivery flow**. Do not send crypto outside the app in response to a preview listing. Contact support if a user or listing asks for real payment.
+There is **no payment, crypto-payment, or buyer-delivery flow**; a test order is not a purchase. Do not send crypto outside the app in response to a preview listing. Contact support if a user or listing asks for real payment.
 
 ## 5. Create and manage a test store
 
@@ -95,6 +98,10 @@ There is **no purchase, checkout, crypto-payment, or buyer-delivery flow**. Do n
 5. In **Inventory**, use **Edit** and **Save changes** or **Cancel edit**. Use **Remove** and confirm to delete a product and its private file. Use **Refresh inventory** and the inventory paging controls as needed.
 
 Store and product changes persist in the test database. Store editing/deletion and multiple stores per account are not available in the interface. If the app says a product changed elsewhere, refresh inventory, review the latest details, and retry rather than overwriting another edit.
+
+### Manage your sales
+
+Under **Test orders > My sales**, see active orders, gross sales, platform fees (5% by default) and net to you. For a **Placed** order, select **Mark fulfilled** or **Cancel order**; cancelling returns the stock. These figures are test records, not money owed to you.
 
 ### Attach a private file
 

@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { api } from "../api/client";
 import { AppHeader } from "../components/AppHeader";
 import { ManualConversion } from "../components/ManualConversion";
+import { OrdersPanel } from "../components/OrdersPanel";
+import { dollars } from "../format";
 
 type Store = { id: string; name: string; description: string };
 type Product = {
@@ -23,11 +25,6 @@ type ProductForm = { name: string; description: string; price: string; stock: st
 
 const emptyForm: ProductForm = { name: "", description: "", price: "", stock: "0" };
 const pageSize = 50;
-
-function dollars(cents: number | bigint): string {
-  const amount = BigInt(cents);
-  return `$${(amount / 100n).toLocaleString("en-US")}.${String(amount % 100n).padStart(2, "0")}`;
-}
 
 function priceInCents(value: string): number | null {
   const match = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(value.trim());
@@ -58,6 +55,13 @@ export function MarketplacePage() {
   const [saving, setSaving] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [ordering, setOrdering] = useState(false);
+  const [orderMessage, setOrderMessage] = useState("");
+  const [orderVersion, setOrderVersion] = useState(0);
+  // Reused when retrying an unchanged cart so a lost response cannot create a second order.
+  const requestId = useRef<string | null>(null);
+
+  useEffect(() => { requestId.current = null; }, [cart]);
 
   useEffect(() => {
     let active = true;
@@ -224,7 +228,36 @@ export function MarketplacePage() {
     }
   }
 
+  function refreshOrders() {
+    setOrderVersion((value) => value + 1);
+    refreshProducts();
+  }
+
+  async function placeOrder() {
+    setOrdering(true);
+    setOrderMessage("");
+    requestId.current ??= crypto.randomUUID();
+    try {
+      await api.post("/api/marketplace/orders", {
+        requestId: requestId.current,
+        items: cart.map((item) => ({ productId: item.product.id, quantity: item.quantity, expectedPriceCents: item.product.priceCents })),
+      });
+      setCart([]);
+      setOrderMessage("Test order placed. No payment was taken.");
+      refreshOrders();
+    } catch (error) {
+      const reason = axios.isAxiosError<{ error?: string }>(error) ? error.response?.data?.error : undefined;
+      setOrderMessage(reason
+        ? `${reason} Remove the item and add it again to use current details.`
+        : "The order could not be confirmed. Retry; an unchanged cart is not ordered twice.");
+      refreshOrders();
+    } finally {
+      setOrdering(false);
+    }
+  }
+
   function addToCart(product: Product) {
+    setOrderMessage("");
     setCart((current) => {
       const existing = current.find((item) => item.product.id === product.id);
       if (!existing) return [...current, { product, quantity: 1 }];
@@ -246,7 +279,7 @@ export function MarketplacePage() {
         <p className="page-description mt-2">Browse listings or manage your own test store.</p>
       </div>
       <p className="notice mt-6">
-        Test only: listings and inventory are stored, but cart items are not reserved and checkout, payments and delivery are not available.
+        Test only: orders update stock and record the platform fee, but no payment is taken and nothing is shipped or delivered.
       </p>
 
       <div className="mt-6 grid items-start gap-5 md:grid-cols-[1.65fr_1fr]">
@@ -289,9 +322,12 @@ export function MarketplacePage() {
             </article>
           ))}
           <p className="mt-5 font-semibold">Estimated total: {dollars(cartTotal)} USD</p>
-          <button className="button-primary mt-4 w-full cursor-not-allowed opacity-50" disabled>Checkout unavailable</button>
+          <button className="button-primary mt-4 w-full disabled:opacity-50" disabled={ordering || cart.length === 0} onClick={() => void placeOrder()}>{ordering ? "Placing order…" : "Place test order (no payment)"}</button>
+          {orderMessage && <p className="wrap-anywhere mt-3 text-sm text-slate-300" role="status">{orderMessage}</p>}
         </section>
       </div>
+
+      <OrdersPanel hasStore={store !== null} version={orderVersion} onChanged={refreshOrders} />
 
       <section className="panel mt-5 p-6 sm:p-8">
         <p className="eyebrow">For sellers</p>

@@ -2,6 +2,7 @@
 
 ## Guides
 
+- [Owner review](docs/OWNER-REVIEW.md): investor, CEO and IT view; revenue priorities and next 90 days.
 - [Executive summary](docs/EXECUTIVE-SUMMARY.md) ([Word version](docs/QBWallet-Executive-Summary.docx)): what the product is, its status, roadmap, and risks.
 - [Investor pitch deck](docs/pitch/QBWallet-Investor-Pitch.pptx): bracketed items must be completed before use.
 - [Legal and financial drafts](docs/legals/README.md): NDA, disclaimers, licensing checklist, disclosures, ownership, and budget; attorney and accountant review required.
@@ -107,11 +108,17 @@ With Vault configured, the dashboard can create or recover a **test-only** walle
 
 ## Marketplace preview
 
-MFA-authenticated users can create one store, manage priced USD listings and inventory, browse listings, and add products to a session-only cart. Inventory updates use revisions to detect conflicting edits. Cart prices and quantities are estimates, are not reserved, and do not adjust inventory.
+MFA-authenticated users can create one store, manage priced USD listings and inventory, browse listings, add products to a session-only cart, and place test orders. Inventory updates use revisions to detect conflicting edits. Cart contents are not reserved until an order is placed.
+
+Placing an order creates one order per store, reduces stock, and records the platform fee. **No payment is taken.** Buyers can cancel a placed order; sellers can fulfil or cancel it and see gross sales, fees and net. Cancelling returns stock. The fee defaults to 5% and is set with `Marketplace__PlatformFeeBasisPoints` (500 = 5%). Sellers cannot order from their own store. Apply the `AddMarketplaceOrders` migration before using orders.
 
 Each listing can have one owner-only private file of up to 2,000,000 bytes; uploads are limited to five per minute per account. Files are stored in the application database, are not scanned, and cannot be accessed by buyers. Deleting a listing also deletes its file. The BTC conversion calculator uses a manually entered rate, not a live quote.
 
-This is a test preview: checkout, payment, orders, customer delivery, exchange execution, moderation, and production storage controls are not implemented. Do not use it to sell or transfer real goods, assets, or money.
+This is a test preview: payment, shipping, refunds, customer delivery, exchange execution, moderation, and production storage controls are not implemented. Do not use it to sell or transfer real goods, assets, or money.
+
+## Health checks and CI
+
+`GET /health/live` reports that the API process is running; `GET /health/ready` also checks the database and returns 503 if it is unreachable. GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs backend tests, frontend tests and the UI build; Dependabot proposes weekly updates.
 
 ## Lottery simulation
 

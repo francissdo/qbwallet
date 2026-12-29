@@ -4,7 +4,7 @@
 
 This guide is for a human or AI tester validating the current application, including normal, boundary, failure, and multi-user cases. It is a structured regression plan, not a guarantee that every possible failure or vulnerability has been found.
 
-**Current release boundary:** this is a regtest wallet and marketplace/lottery preview. No real crypto, real recovery phrase, real payment, real order, customer delivery, live exchange, or real lottery ticket/prize is supported. Use isolated test services and synthetic data only. Do not send real funds, use production identities, upload private or unsafe content, or copy secrets into evidence.
+**Current release boundary:** this is a regtest wallet and marketplace/lottery preview. no real crypto, real recovery phrase, real payment, real purchase, customer delivery, live exchange, or real lottery ticket/prize is supported. Use isolated test services and synthetic data only. Do not send real funds, use production identities, upload private or unsafe content, or copy secrets into evidence.
 
 Features explicitly unavailable must remain unavailable; confirming that a control is disabled is a **pass** for the current preview, but is **not** a pass for a future real-money requirement. Section 10 lists those requirements as blocked.
 
@@ -97,7 +97,13 @@ Record pass/fail/skip counts and exit codes. The backend defaults to in-memory/m
 | MKT-10 | P1 | Add the stock-2, `$12.50` product three times; reduce, then remove it. | Quantity never exceeds 2; total at quantity 2 is `$25.00`, then `$12.50` at quantity 1; removal empties it. |
 | MKT-11 | P1 | Add a product with stock above 99 repeatedly. | Quantity does not exceed 99; estimate is quantity times the loaded price. |
 | MKT-12 | P1 | Add a product to a cart, change its stock or price in another authorized session, and return to the cart. | Cart is an estimate based on loaded product data, not a reservation or live stock guarantee. No stock is reduced. |
-| MKT-13 | P0 | View cart and activate all enabled cart controls. | **Checkout unavailable** remains disabled; no order, payment, stock decrement, receipt, or delivery is created. |
+| MKT-13 | P0 | As B, add A's listings to the cart and select **Place test order (no payment)**. | One order per store appears in B's purchases and A's sales; stock drops; the cart empties. No payment, receipt, or delivery is created. |
+| MKT-17 | P1 | Order, then check A's sales summary for a `$25.00` order at the default fee. | Gross `$25.00`, platform fee `$1.25`, net `$23.75`. |
+| MKT-18 | P0 | Change the price or reduce stock in A's session, then have B order the stale cart. Also try ordering from one's own store. | Order is rejected with a message; no order or stock change. |
+| MKT-19 | P0 | Submit the same API order request (same `requestId`) twice. | The original order is returned; stock drops only once. |
+| MKT-20 | P0 | As B cancel a placed order; as A fulfil another; try to change a closed order, and as a third user change either. | Cancel returns stock and leaves sales totals; fulfil shows **Fulfilled**; closed orders return 409; other users get 404. B cannot fulfil. |
+| AUTH-13 | P0 | In an isolated account, enter five invalid authenticator codes (respecting the rate limit), then a valid one. | The account is temporarily locked and returns 429; a valid code works after the lockout expires. |
+| OPS-01 | P1 | Request `/health/live` and `/health/ready` with the database available, then unavailable. | Both return 200; with the database down, live stays 200 and ready returns 503. |
 | MKT-14 | P1 | Add a cart item, leave Marketplace and return, then repeat with a page refresh. | The cart is empty on return/refresh; a refresh may also require sign-in. Persistent listings remain. |
 | MKT-15 | P1 | Confirm and cancel removal of separate disposable listings. | Cancel keeps the listing; confirm removes it and its private file. Other listings remain. |
 | MKT-16 | P2 | At 320 CSS pixels and desktop size, browse a listing with a 120-character unbroken test name and a long store name; tab through controls. | Text wraps, controls remain usable, focus is visible, and the page has no unintended horizontal overflow. |
@@ -153,7 +159,7 @@ Mark each item **Blocked / not implemented** for a real-product acceptance run, 
 | Requirement | Why it is blocked |
 |---|---|
 | Real wallet balance, deposits, funding, sends, or crypto payments | Regtest-only wallet; no balance indexer, in-app deposit, transaction construction, signing, or broadcast. |
-| Real purchase, checkout, inventory reservation/decrement, order, receipt, or delivery | Cart is a local estimate; no checkout, payment, order, reservation, or buyer-delivery system. |
+| Real payment, refund, receipt, shipping, or delivery | Orders are test records that reduce stock and record a fee; no payment or buyer-delivery system. |
 | Live crypto quotes, crypto-to-crypto conversion, or exchange settlement | Only a manually entered BTC/USD estimate exists. |
 | Shared sweepstakes, ticket purchase, verifiable draws, real gambling, or crypto prizes | Lottery is a browser-only practice simulation; no server tickets, funding, fairness/settlement system, or payout. |
 | Account linking, MFA reset/recovery codes, admin account search/deletion, moderation, or support impersonation | No corresponding UI, API workflow, or approved administrative process exists. |

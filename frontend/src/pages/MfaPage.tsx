@@ -85,7 +85,7 @@ export function MfaPage() {
               inputMode="numeric"
               maxLength={8}
               onChange={(event) => setCode(event.target.value)}
-              pattern="[0-9 -]{6,8}"
+              pattern="[0-9 \-]{6,8}"
               required
               value={code}
             />

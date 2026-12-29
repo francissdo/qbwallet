@@ -14,6 +14,7 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
     public DbSet<MarketplaceStore> MarketplaceStores => Set<MarketplaceStore>();
     public DbSet<MarketplaceProduct> MarketplaceProducts => Set<MarketplaceProduct>();
     public DbSet<MarketplaceAttachment> MarketplaceAttachments => Set<MarketplaceAttachment>();
+    public DbSet<MarketplaceOrder> MarketplaceOrders => Set<MarketplaceOrder>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -76,6 +77,23 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
             entity.HasOne(attachment => attachment.Product).WithOne(product => product.Attachment)
                 .HasForeignKey<MarketplaceAttachment>(attachment => attachment.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Orders are business records, so they have no cascading link to users, stores or products.
+        builder.Entity<MarketplaceOrder>(entity =>
+        {
+            entity.HasIndex(order => new { order.BuyerId, order.RequestId, order.StoreId }).IsUnique();
+            entity.HasIndex(order => order.SellerId);
+            entity.Property(order => order.StoreName).HasMaxLength(100).IsRequired();
+            entity.Property(order => order.Status).IsConcurrencyToken();
+            entity.HasMany(order => order.Lines).WithOne()
+                .HasForeignKey(line => line.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MarketplaceOrderLine>(entity =>
+        {
+            entity.Property(line => line.Id).ValueGeneratedNever();
+            entity.Property(line => line.ProductName).HasMaxLength(120).IsRequired();
         });
     }
 

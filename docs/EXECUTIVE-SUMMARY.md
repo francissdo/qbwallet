@@ -4,9 +4,9 @@ Status as of December 2026: **test-only preview**. QBWallet does not handle real
 
 ## Summary
 
-QBWallet is being built as one account for a digital wallet, a seller marketplace, and, subject to licensing, prize games. The goal is to let people hold crypto, open a store, and buy and sell in one place instead of moving between separate services.
+QBWallet is being built as a marketplace for small sellers, with a digital wallet as a later payment option. The goal is to let people open a store, sell, and in time pay with crypto in one place instead of moving between separate services.
 
-Today the project is a working foundation: secure sign-in, encrypted test-wallet creation and recovery, store and inventory management, a shopping cart, and a lottery simulation. Money movement is deliberately not built yet. It depends on further engineering, independent security review, and legal authorization.
+Today the project is a working foundation: secure sign-in, encrypted test-wallet creation and recovery, store and inventory management, a shopping cart with test-mode ordering and commission tracking, and a lottery simulation. Money movement is deliberately not built yet. It depends on further engineering, independent security review, and legal authorization.
 
 ## The problem we aim to solve
 
@@ -28,7 +28,7 @@ These are hypotheses to validate with customers, not research findings.
 |---|---|---|
 | Accounts | Google or Facebook sign-in with mandatory authenticator-app verification | Password login, refresh sessions, admin console |
 | Wallet | Create and recover a regtest wallet with a 24-word phrase, stored encrypted | Balances, receiving, sending, real Bitcoin |
-| Marketplace | One store per user, priced listings, inventory, browsing, session cart, one private file per listing | Checkout, payment, orders, delivery to buyers, moderation, file scanning |
+| Marketplace | One store per user, priced listings, inventory, browsing, session cart, test orders with platform commission, seller sales report, one private file per listing | Payment, shipping, refunds, delivery to buyers, moderation, file scanning |
 | Conversion | BTC/USD calculator with a manually entered rate | Live rates, exchange execution, other currencies |
 | Lottery | Browser-only simulation with valueless practice credits | Ticket sales, shared draws, prizes |
 
@@ -40,9 +40,9 @@ These are hypotheses to validate with customers, not research findings.
 - **Frontend:** React and TypeScript.
 - **Bitcoin:** the NBitcoin library, with an optional Bitcoin Core regtest node for status.
 - **Security:** multi-factor authentication for wallet and marketplace access; envelope encryption with keys protected by HashiCorp Vault; versioned encryption that can be upgraded without changing wallet keys.
-- **Testing:** 51 backend tests pass and 4 are skipped because they need live SQL Server, Vault, or Bitcoin services. 14 frontend tests pass.
+- **Testing:** 55 backend tests pass and 5 are skipped unless live SQL Server, Vault, or Bitcoin services are configured. 16 frontend tests pass.
 
-See the [architecture diagrams](diagrams), [user manual](USER-MANUAL.md), [admin manual](ADMIN-MANUAL.md), and [QA plan](QA-PLAN.md).
+See the [owner review](OWNER-REVIEW.md), [architecture diagrams](diagrams), [user manual](USER-MANUAL.md), [admin manual](ADMIN-MANUAL.md), and [QA plan](QA-PLAN.md).
 
 ## Company currency
 
@@ -50,12 +50,13 @@ The app does **not** have its own blockchain or coin. It uses Bitcoin's standard
 
 ## Proposed business model
 
-None of these is implemented or priced.
+Only the first has a test-mode implementation (a 5% fee is recorded, but nothing is collected). The first is the priority.
 
 1. Marketplace commission on completed sales.
 2. Optional paid seller subscriptions.
 3. Spread or fee on currency conversion, through a licensed partner.
-4. Lottery or sweepstakes margin, only where licensed.
+
+Lottery or sweepstakes is not part of the revenue plan: it would need licences and could put payment-provider access at risk.
 
 ## Roadmap
 
@@ -63,11 +64,11 @@ Phases are ordered by dependency. Each starts only when the previous exit condit
 
 | Phase | Work | Exit condition |
 |---|---|---|
-| 1. Testable wallet | Balances, receiving, sending on regtest; live integration tests | End-to-end tests pass against real services |
-| 2. Testable commerce | Checkout, orders, delivery, moderation, admin tools | A complete test purchase works |
-| 3. Readiness | Legal opinions, licensing plan, penetration test, production operations | Written approval to handle real value |
-| 4. Limited pilot | Invited sellers and buyers, one jurisdiction | Pilot meets agreed usage and safety targets |
-| 5. Expansion | Exchange partner, company currency, prize games where lawful | Separate approval for each |
+| 1. Demand and readiness | Seller interviews, niche, company formation, legal opinion | Sellers commit to a pilot; scope approved in writing |
+| 2. Sellable marketplace | Admin console, moderation, terms and privacy, hosting, payment provider sandbox | A sandbox purchase, payout and refund work |
+| 3. Limited pilot | Live card payments through a licensed provider, invited sellers, one country | Pilot meets agreed usage and safety targets |
+| 4. Wallet and crypto payment | Balances, receiving, sending on test networks; licensed crypto processor | Security test and legal approval |
+| 5. Expansion | Exchange partner or company currency, only if demand and law support them | Separate approval for each |
 
 ## Key risks
 
@@ -79,4 +80,4 @@ Phases are ordered by dependency. Each starts only when the previous exit condit
 
 ## Current position and next steps
 
-The project has no users, revenue, or licences to report. The next steps are to interview prospective sellers, obtain an initial legal assessment, finish phase 1, and set a budget and team plan.
+The project has no users, revenue, or licences to report. The next steps are to interview prospective sellers, choose a first niche, obtain an initial legal assessment, and set a budget and team plan.

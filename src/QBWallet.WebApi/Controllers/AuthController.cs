@@ -122,12 +122,19 @@ public sealed class AuthController(
 
         var code = request.Code.Replace(" ", string.Empty, StringComparison.Ordinal)
             .Replace("-", string.Empty, StringComparison.Ordinal);
+        if (await userManager.IsLockedOutAsync(user))
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { error = "Too many invalid codes. Try again later." });
+
         var valid = await userManager.VerifyTwoFactorTokenAsync(
             user,
             TokenOptions.DefaultAuthenticatorProvider,
             code);
         if (!valid)
+        {
+            await userManager.AccessFailedAsync(user);
             return Unauthorized(new { error = "The authenticator code is invalid." });
+        }
+        await userManager.ResetAccessFailedCountAsync(user);
 
         if (!await userManager.GetTwoFactorEnabledAsync(user))
         {

@@ -4,9 +4,9 @@ This manual is for authorized support and operations staff working with the curr
 
 ## 1. Scope and authority
 
-QBWallet does **not** currently have an admin console, support role, impersonation feature, user search, user-deletion workflow, account-linking workflow, MFA reset/recovery-code flow, moderation tools, order management, payment ledger, exchange, or payout controls. Do not promise these capabilities or treat direct database edits as a supported alternative.
+QBWallet does **not** currently have an admin console, support role, impersonation feature, user search, user-deletion workflow, account-linking workflow, MFA reset/recovery-code flow, moderation tools, admin order management, payment ledger, exchange, or payout controls. Do not promise these capabilities or treat direct database edits as a supported alternative.
 
-The app supports external Google/Facebook sign-in, authenticator MFA, regtest-only wallet creation/recovery, owner-managed preview listings and private files, a session cart, a manual estimate, and a browser-only lottery simulation. There is no real-funds functionality. See the user manual for exact steps and limitations.
+The app supports external Google/Facebook sign-in, authenticator MFA, regtest-only wallet creation/recovery, owner-managed preview listings and private files, a session cart, test orders without payment, a manual estimate, and a browser-only lottery simulation. There is no real-funds functionality. See the user manual for exact steps and limitations.
 
 **Never request or accept a user's recovery phrase, authenticator secret or setup URI, one-time code, password, access token, Vault credential, private listing file, or unredacted screenshot containing them.** Do not ask a user to send real funds or enter a real recovery phrase. Follow internal incident and privacy procedures if a secret is disclosed.
 
@@ -27,7 +27,7 @@ Customer data may be sensitive even in test environments. Apply least-privilege 
 |---|---|---|
 | Can't sign in / provider callback fails | Check provider configuration, callback URLs, consent, API and frontend origins, and availability. External sign-in is the only registration method. | Ask which provider was used, not for credentials. Escalate provider/configuration errors. |
 | Existing-email conflict | A new external identity whose email matches an existing account can be rejected. There is no self-service account linking. | Ask the user to retry the provider originally used. Escalate account-linking requests; do not merge records manually. |
-| Invalid authenticator code / returned to sign-in | The API returns 401 for an invalid code, and the frontend clears its in-memory token on a 401. | Check device clock and current code without asking to see it; sign in again if required. Allow the rate-limit window to expire before retrying. |
+| Invalid authenticator code / returned to sign-in | The API returns 401 for an invalid code, and the frontend clears its in-memory token on a 401. Repeated invalid codes (default 5) lock the account for a short period (default 5 minutes) and return 429. | Check device clock and current code without asking to see it; sign in again if required. Allow the lockout or rate-limit window to expire before retrying; do not edit lockout fields. |
 | Lost authenticator | No QBWallet MFA reset or recovery-code UI exists. | User may restore their authenticator provider's own backup; otherwise escalate to the identity/service owner. Do not reset database fields as an ad hoc procedure. |
 | Refresh or new tab asks for sign-in | Tokens are stored in browser memory and there is no refresh-token flow. | Sign in and complete MFA again. The marketplace cart and lottery state are also ephemeral. |
 | Session expires | The pending MFA token lasts 5 minutes and the completed-MFA token 15 minutes; validation permits a small clock skew. No automatic refresh exists. | Sign in again. Avoid promising that idle time alone is the expiry trigger. |
@@ -39,15 +39,19 @@ Customer data may be sensitive even in test environments. Apply least-privilege 
 | Store creation says it already exists | One store per account; conflicting creation returns 409. | Have the user re-open Marketplace after signing in again if necessary. Store edit/delete and admin store reassignment are not implemented. |
 | Listing edit or file operation says it changed | Product revisions detect stale changes; updates and attachment changes can return 409. | Refresh inventory, review the latest state, and retry once. Do not overwrite or delete data manually. |
 | Upload failed | Empty or over-2,000,000-byte files, invalid filenames, stale revisions, service errors, or rate limiting can cause failure. Only owners can manage files. | Confirm size and ownership without requesting the file. Wait after rate limiting, refresh inventory, then retry with a harmless test file. |
-| Cart disappears or stock/price differs | Cart is page-local, is not reserved, and may reflect a previously loaded product. | Explain it resets on leaving/refreshing. Refresh the storefront and rebuild the test cart. No order has been placed. |
-| Checkout, exchange, prize, or delivery requested | Not implemented; the conversion is only a manual estimate and lottery credits are valueless. | Explain that no money or crypto can be charged, exchanged, awarded, or delivered. Escalate claims of external real-money requests as appropriate. |
+| Cart disappears or stock/price differs | Cart is page-local, is not reserved, and may reflect a previously loaded product. | Explain it resets on leaving/refreshing. Refresh the storefront and rebuild the test cart. Check **My purchases** to see whether an order was placed. |
+| Test order rejected | 409 for a changed price, short stock, removed listing or duplicate submission; 400 for ordering from one's own store; 429 after 10 checkouts per minute. | Have the user remove the item, refresh the storefront and add it again. |
+| Order cannot be cancelled or fulfilled | Only a **Placed** order can change. Buyers can cancel their own; only the seller can fulfil. | Refresh the page and check the status. There is no admin override. |
+| Payment, refund, exchange, prize, or delivery requested | Orders are test records; no payment exists. The conversion is only a manual estimate and lottery credits are valueless. | Explain that no money or crypto can be charged, refunded, exchanged, awarded, or delivered. Escalate claims of external real-money requests as appropriate. |
 | Lottery credits or result disappeared | Simulation resets when the user leaves or refreshes the page; no result is stored on the server. | Explain the reset. There is no ticket, prize, or server record to restore. |
 
 ### Useful HTTP distinctions
 
 For authorized debugging only: `400` generally indicates invalid request data; `401` missing/invalid authentication or an invalid MFA code; `403` an authenticated token missing the required MFA policy; `404` a missing or non-owned resource; `409` a duplicate or stale update; `413` an oversized request; `429` rate limiting; and `503` an unavailable/unconfigured regtest node. These are not exhaustive diagnoses. Do not log bearer tokens or secret-bearing payloads while collecting evidence.
 
-The `mfa` fixed-window policy allows five requests per minute per account in a process and is used by MFA verification and regtest wallet create/recover. The separate upload policy allows five uploads per minute per account in a process. These are not a shared, distributed production rate limiter. Wait for a new window; avoid repeated retries.
+The `mfa` fixed-window policy allows five requests per minute per account in a process and is used by MFA verification and regtest wallet create/recover. The separate upload policy allows five uploads per minute, and checkout ten requests per minute, per account in a process. These are not a shared, distributed production rate limiter. Wait for a new window; avoid repeated retries.
+
+For monitoring, `GET /health/live` checks the API process and `GET /health/ready` also checks the database (503 if unreachable).
 
 ## 4. Environment and service operations
 
