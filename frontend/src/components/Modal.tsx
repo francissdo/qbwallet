@@ -19,7 +19,7 @@ export function Modal({
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-xl font-semibold" id="modal-title">{title}</h2>
-          <button aria-label="Close dialog" className="grid h-10 w-10 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white" onClick={onClose}>✕</button>
+          <button aria-label="Close dialog" className="grid h-10 w-10 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-[var(--text-strong)]" onClick={onClose}>✕</button>
         </div>
         {children}
       </section>

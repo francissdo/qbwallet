@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -15,6 +16,9 @@ using QBWallet.Infrastructure.Persistence;
 using QBWallet.WebApi.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+if (args is ["grant-admin", var emailOrUserId])
+    return await AdminBootstrap.GrantAsync(Required(builder.Configuration, "ConnectionStrings:WalletDb"), emailOrUserId);
+
 var signingKey = Required(builder.Configuration, "Authentication:Jwt:SigningKey");
 if (Encoding.UTF8.GetByteCount(signingKey) < 32)
     throw new InvalidOperationException("Authentication:Jwt:SigningKey must contain at least 32 UTF-8 bytes.");
@@ -86,7 +90,10 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser().RequireClaim("amr", "mfa"));
     options.AddPolicy("MfaPending", policy =>
         policy.RequireAuthenticatedUser().RequireClaim("mfa_pending", "true"));
+    options.AddPolicy("Admin", policy =>
+        policy.RequireAuthenticatedUser().RequireClaim("amr", "mfa").AddRequirements(new AdminRequirement()));
 });
+builder.Services.AddScoped<IAuthorizationHandler, AdminRequirementHandler>();
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -182,6 +189,19 @@ app.UseHttpsRedirection();
 app.UseCors();
 app.UseAuthentication();
 app.UseRateLimiter();
+// Suspension applies at once, without waiting for the access token to expire.
+app.Use(async (context, next) =>
+{
+    if (context.User.TryGetUserId(out var userId)
+        && await context.RequestServices.GetRequiredService<WalletDbContext>().Users
+            .AnyAsync(user => user.Id == userId && user.IsSuspended, context.RequestAborted))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(new { error = "Your account is suspended. Contact support." });
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health/live", () => Results.Text("Healthy"));
@@ -191,6 +211,7 @@ app.MapGet("/health/ready", async (WalletDbContext db, CancellationToken cancell
         : Results.Text("Unhealthy", statusCode: StatusCodes.Status503ServiceUnavailable));
 
 app.Run();
+return 0;
 
 static string Required(IConfiguration configuration, string key) =>
     !string.IsNullOrWhiteSpace(configuration[key])

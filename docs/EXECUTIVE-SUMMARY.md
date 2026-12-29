@@ -26,7 +26,7 @@ These are hypotheses to validate with customers, not research findings.
 
 | Area | Available in the preview | Not yet available |
 |---|---|---|
-| Accounts | Google or Facebook sign-in with mandatory authenticator-app verification | Password login, refresh sessions, admin console |
+| Accounts | Google or Facebook sign-in with mandatory authenticator-app verification; admin console with user support, settings and audit log | Password login, refresh sessions, finer-grained staff roles, account deletion |
 | Wallet | Create and recover a regtest wallet with a 24-word phrase, stored encrypted | Balances, receiving, sending, real Bitcoin |
 | Marketplace | One store per user, priced listings, inventory, browsing, session cart, test orders with platform commission, seller sales report, one private file per listing | Payment, shipping, refunds, delivery to buyers, moderation, file scanning |
 | Conversion | BTC/USD calculator with a manually entered rate | Live rates, exchange execution, other currencies |
@@ -40,7 +40,7 @@ These are hypotheses to validate with customers, not research findings.
 - **Frontend:** React and TypeScript.
 - **Bitcoin:** the NBitcoin library, with an optional Bitcoin Core regtest node for status.
 - **Security:** multi-factor authentication for wallet and marketplace access; envelope encryption with keys protected by HashiCorp Vault; versioned encryption that can be upgraded without changing wallet keys.
-- **Testing:** 59 backend tests pass and 5 are skipped unless live SQL Server, Vault, or Bitcoin services are configured. 17 frontend tests pass.
+- **Testing:** 62 backend tests pass and 5 are skipped unless live SQL Server, Vault, or Bitcoin services are configured. 19 frontend tests pass.
 
 See the [owner review](OWNER-REVIEW.md), [architecture diagrams](diagrams), [user manual](USER-MANUAL.md), [admin manual](ADMIN-MANUAL.md), and [QA plan](QA-PLAN.md).
 
@@ -65,7 +65,7 @@ Phases are ordered by dependency. Each starts only when the previous exit condit
 | Phase | Work | Exit condition |
 |---|---|---|
 | 1. Demand and readiness | Seller interviews, niche, company formation, legal opinion | Sellers commit to a pilot; scope approved in writing |
-| 2. Sellable marketplace | Admin console, moderation, terms and privacy, hosting, payment provider sandbox | A sandbox purchase, payout and refund work |
+| 2. Sellable marketplace | Moderation, terms and privacy, hosting, payment provider sandbox | A sandbox purchase, payout and refund work |
 | 3. Limited pilot | Live card payments through a licensed provider, invited sellers, one country | Pilot meets agreed usage and safety targets |
 | 4. Wallet and crypto payment | Balances, receiving, sending on test networks; licensed crypto processor | Security test and legal approval |
 | 5. Expansion | Exchange partner or company currency, only if demand and law support them | Separate approval for each |

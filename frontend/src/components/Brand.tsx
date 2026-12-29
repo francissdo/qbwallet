@@ -1,4 +1,7 @@
+import { useAppConfig } from "../appConfig";
+
 export function Brand() {
+  const { appName } = useAppConfig().settings;
   return (
     <span className="brand">
       <span className="brand-mark" aria-hidden="true">
@@ -7,7 +10,7 @@ export function Brand() {
           <path d="m17 18 5 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       </span>
-      <span className="brand-name">QB<span>Wallet</span></span>
+      <span className="brand-name">{appName === "QBWallet" ? <>QB<span>Wallet</span></> : appName}</span>
     </span>
   );
 }

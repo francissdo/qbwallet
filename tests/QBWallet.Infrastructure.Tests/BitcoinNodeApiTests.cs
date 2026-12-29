@@ -17,7 +17,7 @@ public sealed class BitcoinNodeApiTests
     [Fact]
     public async Task Migrations_match_runtime_database_model()
     {
-        await using var factory = new NodeApiFactory();
+        await using var factory = new NodeApiFactory(useSqlServerModel: true);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<WalletDbContext>();
 
@@ -45,7 +45,7 @@ public sealed class BitcoinNodeApiTests
         Assert.Contains("not configured", await response.Content.ReadAsStringAsync());
     }
 
-    private sealed class NodeApiFactory : WebApplicationFactory<Program>
+    private sealed class NodeApiFactory(bool useSqlServerModel = false) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -61,6 +61,14 @@ public sealed class BitcoinNodeApiTests
             {
                 services.RemoveAll<RegtestNodeClient>();
                 services.AddSingleton(new RegtestNodeClient(false, null, null, null, new HttpClient()));
+                if (!useSqlServerModel)
+                {
+                    // Every signed-in request checks for suspension, so these need a reachable database.
+                    services.RemoveAll<DbContextOptions>();
+                    services.RemoveAll<DbContextOptions<WalletDbContext>>();
+                    services.RemoveAll<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<WalletDbContext>>();
+                    services.AddDbContext<WalletDbContext>(options => options.UseInMemoryDatabase("node-api"));
+                }
             });
         }
     }

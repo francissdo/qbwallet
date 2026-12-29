@@ -55,8 +55,8 @@ So: decide who pays processing fees, test whether sellers accept 5–10%, add su
 | Reproducible UI installs | Added: `frontend/package-lock.json` |
 | Health checks for monitoring | Added: `/health/live` and `/health/ready` |
 | Protection against authenticator-code guessing | Fixed: repeated bad codes now lock the account temporarily |
-| Admin console with roles and audit log | Missing; support currently needs database access |
-| Account recovery when the authenticator is lost | Missing |
+| Admin console with roles and audit log | Added: one full-access admin role; finer-grained staff roles still missing |
+| Account recovery when the authenticator is lost | Administrator reset only; no self-service recovery codes |
 | Central logging, alerts, backups with a tested restore | Missing |
 | Hosted test environment and controlled releases | Missing |
 | Terms of service, privacy policy, data retention and deletion | Missing from the legal drafts |
@@ -68,7 +68,7 @@ So: decide who pays processing fees, test whether sellers accept 5–10%, add su
 | Weeks | Work | Done when |
 |---|---|---|
 | 1–3 | Pick a niche; interview sellers; engage a lawyer; form the company | 15+ interviews, written scope opinion |
-| 3–6 | Host a test environment; admin console; terms and privacy drafts | Pilot sellers can list without developer help |
+| 3–6 | Host a test environment; terms and privacy drafts | Pilot sellers can list without developer help |
 | 6–10 | Payment provider integration in its sandbox; order emails; refunds | Sandbox purchase and payout pass end to end |
 | 10–13 | Invite 5–10 sellers; fix what they report; security test | Go or no-go decision for live payments |
 

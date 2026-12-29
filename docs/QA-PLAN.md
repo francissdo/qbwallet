@@ -148,6 +148,27 @@ Use two or more test users and default settings unless stated.
 | LOT-12 | P1 | Set `MarketplaceSale` to 750 basis points with `FlatFee` 30; place a `$25.00` order. | Fee `$2.18`, net `$22.82`; sales area shows `7.5% + $0.30`. Earlier orders are unchanged. |
 | LOT-13 | P0 | Inspect lottery API responses as another user. | No other user's ID is exposed, and no seed for an open pool. |
 
+### Admin console
+
+Grant one test account the role with `grant-admin.bat <email>`; keep a second, ordinary account.
+
+| ID | Priority | Steps | Expected result |
+|---|---|---|---|
+| ADM-01 | P0 | As an ordinary user, open `/admin` and call `/api/admin/overview`. | No Admin link; redirected to Wallet; API returns 403. |
+| ADM-02 | P0 | Grant the role, then remove it from a second admin while that browser is open. | Access appears after sign-in; API access stops on the next request after removal. |
+| ADM-03 | P1 | Try to suspend, demote, reset MFA or adjust credits on your own account. | 409 for each. |
+| ADM-04 | P1 | Submit a change with no reason, then with one; cancel another dialog. | Nothing changes without a reason or on cancel; the saved change appears in Audit log. |
+| ADM-05 | P0 | Suspend a signed-in user, then restore. | Next request returns 403 and sign-in is refused; restore returns access. |
+| ADM-06 | P0 | Reset a user's authenticator. | The user enrols a new secret at next sign-in; no secret is shown to the admin. |
+| ADM-07 | P1 | Correct a profile; try another account's email. | Saved and logged; duplicate is rejected. |
+| ADM-08 | P1 | Add and remove credits; try to go below zero. | Balance changes; negative result is rejected. |
+| ADM-09 | P1 | Change name, theme, accent and announcement; reload as another user. Try each theme on every page. | Changes apply; text stays readable. |
+| ADM-10 | P1 | Turn marketplace, lottery and registrations off in turn. | New activity or new accounts are refused; existing history and cancellations work. |
+| ADM-11 | P1 | Save settings from two admin windows. | The second, stale save is rejected. |
+| ADM-12 | P1 | Change commission and lottery limits. | Applies to new orders and pools only. |
+| ADM-13 | P0 | Cancel an order as admin; try to reopen it. Cancel an open pool. | Stock returns once and reopening is refused; every ticket is refunded. |
+| ADM-14 | P1 | Correct and remove a product; correct its store. | Saved and logged; past orders remain. |
+
 ## 9. Cross-cutting, accessibility, and resilience
 
 | ID | Priority | Steps | Expected result |
@@ -171,7 +192,7 @@ Mark each item **Blocked / not implemented** for a real-product acceptance run, 
 | Real payment, refund, receipt, shipping, or delivery | Orders are test records that reduce stock and record a fee; no payment or buyer-delivery system. |
 | Live crypto quotes, crypto-to-crypto conversion, or exchange settlement | Only a manually entered BTC/USD estimate exists. |
 | Sweepstakes, real-money gambling, or crypto prizes | Pooled lottery uses valueless practice credits only. Licensing, funding, settlement and independent draw review are absent. |
-| Account linking, MFA reset/recovery codes, admin account search/deletion, moderation, or support impersonation | No corresponding UI, API workflow, or approved administrative process exists. |
+| Account linking, recovery codes, account deletion, moderation queue, or support impersonation | No corresponding UI, API workflow, or approved administrative process exists. |
 | Production acceptance, security certification, or legal authorization | Requires separately designed controls, operational validation, independent review, and applicable approvals. Passing this guide is insufficient. |
 
 ## 11. Result and defect template

@@ -6,6 +6,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using QBWallet.Domain.Entities;
 using QBWallet.Infrastructure.Persistence;
+using QBWallet.WebApi.Security;
 
 namespace QBWallet.WebApi.Controllers;
 
@@ -68,6 +69,8 @@ public sealed class LotteryController(WalletDbContext db) : ControllerBase
             return Unauthorized();
         if (request.DisclaimerVersion != DisclaimerVersion)
             return BadRequest(new { error = "Accept the current lottery disclaimer first." });
+        if (!(await db.CurrentAppSettingsAsync(cancellationToken)).LotteryEnabled)
+            return Conflict(new { error = "The lottery is turned off." });
         var settings = await SettingsAsync(cancellationToken);
         var title = request.Title?.Trim() ?? string.Empty;
         var percents = request.PrizePercents;
@@ -123,6 +126,8 @@ public sealed class LotteryController(WalletDbContext db) : ControllerBase
         // A retried request must not buy twice.
         if (lottery.Tickets.Any(ticket => ticket.BuyerId == userId && ticket.RequestId == request.RequestId))
             return Ok(Summarize(lottery, userId, settings));
+        if (!(await db.CurrentAppSettingsAsync(cancellationToken)).LotteryEnabled)
+            return Conflict(new { error = "The lottery is turned off." });
         if (lottery.Status != LotteryStatus.Open)
             return Conflict(new { error = "This lottery is closed." });
         if (request.Quantity > lottery.TicketCount - lottery.TicketsSold)
@@ -173,16 +178,23 @@ public sealed class LotteryController(WalletDbContext db) : ControllerBase
         if (!CanCancel(lottery, userId, settings))
             return Conflict(new { error = "Only the creator, or a ticket holder after expiry, can cancel an open lottery." });
 
+        await RefundAndCancelAsync(db, lottery, cancellationToken);
+        return await SaveAsync(lottery, userId, settings, cancellationToken);
+    }
+
+    internal static async Task RefundAndCancelAsync(WalletDbContext db, Lottery lottery, CancellationToken cancellationToken)
+    {
         foreach (var buyer in lottery.Tickets.GroupBy(ticket => ticket.BuyerId))
         {
-            var account = await AccountAsync(buyer.Key, settings, cancellationToken);
+            // Ticket buyers always have an account: it was debited when they bought.
+            var account = await db.PracticeAccounts.FindAsync([buyer.Key], cancellationToken)
+                ?? throw new InvalidOperationException("A ticket buyer has no practice account.");
             account.Balance += lottery.TicketPrice * buyer.Count();
             account.Revision = Guid.NewGuid();
         }
         lottery.Status = LotteryStatus.Cancelled;
         lottery.ClosedAtUtc = DateTimeOffset.UtcNow;
         lottery.Revision = Guid.NewGuid();
-        return await SaveAsync(lottery, userId, settings, cancellationToken);
     }
 
     private async Task DrawAsync(Lottery lottery, LotterySettings settings, DateTimeOffset now, CancellationToken cancellationToken)

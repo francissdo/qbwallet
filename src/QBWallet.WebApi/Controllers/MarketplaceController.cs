@@ -6,6 +6,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using QBWallet.Domain.Entities;
 using QBWallet.Infrastructure.Persistence;
+using QBWallet.WebApi.Security;
 
 namespace QBWallet.WebApi.Controllers;
 
@@ -44,6 +45,8 @@ public sealed class MarketplaceController(WalletDbContext db) : ControllerBase
             return Unauthorized();
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > 100 || request.Description?.Length > 2000)
             return BadRequest(new { error = "A store name up to 100 characters and description up to 2000 characters are required." });
+        if (!(await db.CurrentAppSettingsAsync(cancellationToken)).MarketplaceEnabled)
+            return Conflict(new { error = "The marketplace is turned off." });
         if (await db.MarketplaceStores.AnyAsync(store => store.OwnerId == userId, cancellationToken))
             return Conflict(new { error = "You already have a store." });
 
@@ -78,6 +81,8 @@ public sealed class MarketplaceController(WalletDbContext db) : ControllerBase
             return Unauthorized();
         if (!ValidProduct(request.Name, request.Description, request.PriceCents, request.Stock))
             return BadRequest(new { error = "Enter a valid product name, description, price and stock quantity." });
+        if (!(await db.CurrentAppSettingsAsync(cancellationToken)).MarketplaceEnabled)
+            return Conflict(new { error = "The marketplace is turned off." });
         var store = await db.MarketplaceStores.SingleOrDefaultAsync(item => item.OwnerId == userId, cancellationToken);
         if (store is null)
             return NotFound(new { error = "Create a store first." });

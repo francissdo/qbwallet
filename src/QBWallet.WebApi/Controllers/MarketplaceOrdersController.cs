@@ -6,6 +6,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using QBWallet.Domain.Entities;
 using QBWallet.Infrastructure.Persistence;
+using QBWallet.WebApi.Security;
 
 namespace QBWallet.WebApi.Controllers;
 
@@ -35,6 +36,8 @@ public sealed class MarketplaceOrdersController(WalletDbContext db) : Controller
         var existing = await OrdersForRequestAsync(userId, request.RequestId, cancellationToken);
         if (existing.Count > 0)
             return Ok(existing.Select(Summarize));
+        if (!(await db.CurrentAppSettingsAsync(cancellationToken)).MarketplaceEnabled)
+            return Conflict(new { error = "The marketplace is turned off." });
 
         var ids = items.Select(item => item.ProductId).ToArray();
         var products = await db.MarketplaceProducts.Include(product => product.Store)
@@ -153,18 +156,7 @@ public sealed class MarketplaceOrdersController(WalletDbContext db) : Controller
             return Conflict(new { error = $"The order is already {order.Status.ToString().ToLowerInvariant()}." });
         order.Status = status;
         if (status == MarketplaceOrderStatus.Cancelled)
-        {
-            var ids = order.Lines.Select(line => line.ProductId).ToArray();
-            var products = await db.MarketplaceProducts.Where(product => ids.Contains(product.Id))
-                .ToDictionaryAsync(product => product.Id, cancellationToken);
-            foreach (var line in order.Lines)
-            {
-                if (!products.TryGetValue(line.ProductId, out var product))
-                    continue;
-                product.Stock = Math.Min(product.Stock + line.Quantity, 1_000_000);
-                product.Revision = Guid.NewGuid();
-            }
-        }
+            await RestockAsync(db, order, cancellationToken);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -174,6 +166,20 @@ public sealed class MarketplaceOrdersController(WalletDbContext db) : Controller
             return Conflict(new { error = "The order or its stock changed. Refresh and retry." });
         }
         return Ok(Summarize(order));
+    }
+
+    internal static async Task RestockAsync(WalletDbContext db, MarketplaceOrder order, CancellationToken cancellationToken)
+    {
+        var ids = order.Lines.Select(line => line.ProductId).ToArray();
+        var products = await db.MarketplaceProducts.Where(product => ids.Contains(product.Id))
+            .ToDictionaryAsync(product => product.Id, cancellationToken);
+        foreach (var line in order.Lines)
+        {
+            if (!products.TryGetValue(line.ProductId, out var product))
+                continue;
+            product.Stock = Math.Min(product.Stock + line.Quantity, 1_000_000);
+            product.Revision = Guid.NewGuid();
+        }
     }
 
     private async Task<CommissionRate> RateAsync(CancellationToken cancellationToken) =>

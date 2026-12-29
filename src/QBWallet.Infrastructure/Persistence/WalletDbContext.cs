@@ -20,10 +20,45 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options)
     public DbSet<LotteryTicket> LotteryTickets => Set<LotteryTicket>();
     public DbSet<PracticeAccount> PracticeAccounts => Set<PracticeAccount>();
     public DbSet<LotterySettings> LotterySettings => Set<LotterySettings>();
+    public DbSet<AppSettings> AppSettings => Set<AppSettings>();
+    public DbSet<AdminAuditEntry> AdminAuditEntries => Set<AdminAuditEntry>();
+
+    public static readonly Guid AdminRoleId = new("7f3a1c52-9d4e-4b6a-8f21-5c0e2b7a9d10");
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<IdentityRole<Guid>>().HasData(new IdentityRole<Guid>
+        {
+            Id = AdminRoleId,
+            Name = AdminAuditEntry.AdminRole,
+            NormalizedName = AdminAuditEntry.AdminRole.ToUpperInvariant(),
+            ConcurrencyStamp = AdminRoleId.ToString()
+        });
+
+        builder.Entity<AppSettings>(entity =>
+        {
+            entity.Property(settings => settings.Id).ValueGeneratedNever();
+            entity.Property(settings => settings.AppName).HasMaxLength(40).IsRequired();
+            entity.Property(settings => settings.Theme).HasMaxLength(20).IsRequired();
+            entity.Property(settings => settings.AccentColor).HasMaxLength(7);
+            entity.Property(settings => settings.Announcement).HasMaxLength(500).IsRequired();
+            entity.Property(settings => settings.Revision).IsConcurrencyToken();
+            entity.ToTable(table => table.HasCheckConstraint("CK_AppSettings_Singleton", "[Id] = 1"));
+            entity.HasData(new AppSettings());
+        });
+
+        // No link to users, so the history survives account changes.
+        builder.Entity<AdminAuditEntry>(entity =>
+        {
+            entity.HasIndex(entry => entry.AtUtc);
+            entity.Property(entry => entry.Action).HasMaxLength(64).IsRequired();
+            entity.Property(entry => entry.TargetType).HasMaxLength(32).IsRequired();
+            entity.Property(entry => entry.TargetId).HasMaxLength(64).IsRequired();
+            entity.Property(entry => entry.Details).HasMaxLength(2000).IsRequired();
+            entity.Property(entry => entry.Reason).HasMaxLength(500).IsRequired();
+        });
 
         builder.Entity<CryptoWallet>(entity =>
         {

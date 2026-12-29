@@ -120,9 +120,13 @@ This is a test preview: payment, shipping, refunds, customer delivery, exchange 
 
 `GET /health/live` reports that the API process is running; `GET /health/ready` also checks the database and returns 503 if it is unreachable. GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs backend tests, frontend tests and the UI build; Dependabot proposes weekly updates.
 
+## Admin console
+
+Sign in once, then run `grant-admin.bat you@example.com` from the repository root to make that account an administrator. The **Admin** menu lets you change the application name, theme, accent colour and announcement, pause features or registrations, set commissions and lottery limits, support users (profile corrections, suspension, unlock, authenticator reset, practice credits), correct orders and listings, cancel lotteries and read the audit log. Run `start-debug.bat` or apply migrations first. See the [admin manual](docs/ADMIN-MANUAL.md#2-admin-console).
+
 ## Commission settings
 
-Commission is stored per feature in the `CommissionRates` table and takes effect without a restart. `RateBasisPoints` is the percentage (500 = 5%) and `FlatFee` is an optional fixed amount (cents for sales, credits for lottery prizes). Both default to 5% and 0. The percentage is rounded to the nearest unit, and commission never exceeds the amount it is taken from.
+Commission is stored per feature in the `CommissionRates` table, is edited in **Admin > Settings** (or with SQL), and takes effect without a restart. `RateBasisPoints` is the percentage (500 = 5%) and `FlatFee` is an optional fixed amount (cents for sales, credits for lottery prizes). Both default to 5% and 0. The percentage is rounded to the nearest unit, and commission never exceeds the amount it is taken from.
 
 ```sql
 UPDATE CommissionRates SET RateBasisPoints = 750, FlatFee = 30 WHERE Feature = 'MarketplaceSale';  -- 7.5% + $0.30 per order

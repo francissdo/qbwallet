@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using QBWallet.Infrastructure.Identity;
+using QBWallet.Infrastructure.Persistence;
 using QBWallet.WebApi.Security;
 
 namespace QBWallet.WebApi.Controllers;
@@ -16,7 +17,8 @@ public sealed class AuthController(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
     JwtTokenIssuer tokenIssuer,
-    IConfiguration configuration) : ControllerBase
+    IConfiguration configuration,
+    WalletDbContext db) : ControllerBase
 {
     [HttpGet("external/{provider}")]
     [AllowAnonymous]
@@ -48,8 +50,13 @@ public sealed class AuthController(
             return Unauthorized(new { error = "External authentication did not complete." });
 
         var user = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+        if (user?.IsSuspended == true)
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = "Your account is suspended. Contact support." });
         if (user is null)
         {
+            if (!(await db.CurrentAppSettingsAsync(HttpContext.RequestAborted)).RegistrationOpen)
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = "New registrations are closed." });
+
             var email = info.Principal.FindFirstValue(ClaimTypes.Email);
             if (!string.IsNullOrWhiteSpace(email) && await userManager.FindByEmailAsync(email) is not null)
                 return Conflict(new { error = "Sign in using the identity provider already linked to this account." });

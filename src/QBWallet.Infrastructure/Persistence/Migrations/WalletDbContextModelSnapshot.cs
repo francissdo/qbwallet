@@ -16,7 +16,7 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229203842_AddCommissionsAndLottery";
+    public override string LastMigrationId => "20261229205042_AddAdminModule";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -53,6 +53,15 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[NormalizedName] IS NOT NULL");
 
                 b.ToTable("AspNetRoles");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("7f3a1c52-9d4e-4b6a-8f21-5c0e2b7a9d10"),
+                        ConcurrencyStamp = "7f3a1c52-9d4e-4b6a-8f21-5c0e2b7a9d10",
+                        Name = "Admin",
+                        NormalizedName = "ADMIN"
+                    });
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -156,6 +165,110 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.AdminAuditEntry", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<Guid>("AdminId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("AtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Details")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("TargetId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AtUtc");
+
+                b.ToTable("AdminAuditEntries");
+            });
+
+        modelBuilder.Entity("QBWallet.Domain.Entities.AppSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<string>("AccentColor")
+                    .HasMaxLength(7)
+                    .HasColumnType("nvarchar(7)");
+
+                b.Property<string>("Announcement")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("AppName")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<bool>("LotteryEnabled")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("MarketplaceEnabled")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("RegistrationOpen")
+                    .HasColumnType("bit");
+
+                b.Property<Guid>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Theme")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.HasKey("Id");
+
+                b.ToTable("AppSettings", t =>
+                    {
+                        t.HasCheckConstraint("CK_AppSettings_Singleton", "[Id] = 1");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        Announcement = "",
+                        AppName = "QBWallet",
+                        LotteryEnabled = true,
+                        MarketplaceEnabled = true,
+                        RegistrationOpen = true,
+                        Revision = new Guid("00000000-0000-0000-0000-000000000000"),
+                        Theme = "midnight"
+                    });
             });
 
         modelBuilder.Entity("QBWallet.Domain.Entities.CommissionRate", b =>
@@ -655,6 +768,9 @@ partial class WalletDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(256)");
 
                 b.Property<bool>("EmailConfirmed")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsSuspended")
                     .HasColumnType("bit");
 
                 b.Property<bool>("LockoutEnabled")
