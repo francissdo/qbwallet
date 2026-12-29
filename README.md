@@ -97,6 +97,10 @@ Each listing can have one owner-only private file of up to 2,000,000 bytes; uplo
 
 This is a test preview: checkout, payment, orders, customer delivery, exchange execution, moderation, and production storage controls are not implemented. Do not use it to sell or transfer real goods, assets, or money.
 
+## Lottery simulation
+
+The MFA-protected lottery page simulates individual draws in the browser using valueless practice credits. There are no shared entries, ticket purchases, crypto prizes, wallet transactions, or saved results; leaving or refreshing the page resets the simulation. The browser-side draw is not a fairness mechanism for a real lottery. A real-money product would need a separately designed and reviewed payment and payout system, independently verifiable draws, age and jurisdiction checks, responsible-gambling controls, fraud prevention, operational safeguards, and applicable authorizations before launch.
+
 ## Project layout
 
 ```text

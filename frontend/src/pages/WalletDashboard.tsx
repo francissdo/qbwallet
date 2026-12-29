@@ -195,7 +195,7 @@ export function WalletDashboard() {
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">QBWallet</p>
           <h1 className="mt-2 text-2xl font-semibold">Wallet overview</h1>
         </div>
-        <div className="flex gap-2"><Link className="button-secondary" to="/marketplace">Marketplace</Link><button className="button-secondary" onClick={signOut}>Sign out</button></div>
+        <div className="flex flex-wrap gap-2"><Link className="button-secondary" to="/marketplace">Marketplace</Link><Link className="button-secondary" to="/lottery">Lottery preview</Link><button className="button-secondary" onClick={signOut}>Sign out</button></div>
       </header>
 
       <section className="panel mt-8 p-6" aria-label="Bitcoin regtest node">

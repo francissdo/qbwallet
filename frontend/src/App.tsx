@@ -6,6 +6,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { MfaPage } from "./pages/MfaPage";
 import { WalletDashboard } from "./pages/WalletDashboard";
 import { MarketplacePage } from "./pages/MarketplacePage";
+import { LotteryPreviewPage } from "./pages/LotteryPreviewPage";
 
 export function App() {
   const { token, mfaComplete } = useAuth();
@@ -19,6 +20,7 @@ export function App() {
       <Route element={<ProtectedRoute requireMfa />}>
         <Route path="/wallet" element={<WalletDashboard />} />
         <Route path="/marketplace" element={<MarketplacePage />} />
+        <Route path="/lottery" element={<LotteryPreviewPage />} />
       </Route>
       <Route path="*" element={<Navigate to={token ? (mfaComplete ? "/wallet" : "/mfa") : "/login"} replace />} />
     </Routes>
