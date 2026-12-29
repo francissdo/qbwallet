@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using NBitcoin;
 using QBWallet.Application.Security;
 using QBWallet.Infrastructure.Bitcoin;
@@ -20,11 +22,13 @@ public sealed class RegtestWalletServiceTests
         {
             ["Vault:Address"] = Environment.GetEnvironmentVariable("QBWALLET_TEST_VAULT_ADDRESS"),
             ["Vault:Token"] = Environment.GetEnvironmentVariable("QBWALLET_TEST_VAULT_TOKEN"),
-            ["Vault:TransitKeyName"] = Environment.GetEnvironmentVariable("QBWALLET_TEST_VAULT_KEY")
+            ["Vault:TransitKeyName"] = Environment.GetEnvironmentVariable("QBWALLET_TEST_VAULT_KEY"),
+            ["Vault:AllowInsecureLoopback"] = "true"
         }).Build();
         await using var db = CreateDb();
         using var http = CreateNodeHttp("regtest");
-        var provider = new AesGcmCryptoProvider(new VaultTransitKeyProtector(config));
+        using var host = Host.CreateDefaultBuilder().UseEnvironment(Environments.Development).Build();
+        var provider = new AesGcmCryptoProvider(new VaultTransitKeyProtector(config, host.Services.GetRequiredService<IHostEnvironment>()));
         var service = new RegtestWalletService(db, new CryptoProviderFactory([provider]), Node(http));
 
         var created = await service.CreateAsync(Guid.NewGuid());

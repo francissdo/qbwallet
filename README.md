@@ -70,6 +70,8 @@ For a database already managed by these migrations, back it up before applying p
 
 Create a Vault Transit key and grant the API identity only the encrypt/decrypt capabilities required for that key. The app uses Transit to wrap random per-operation data-encryption keys; local AEAD algorithms never persist the raw data key. `VAULT-TRANSIT` is an alternative provider that encrypts the seed directly through Vault. Vault Transit ciphertext contains its own key revision, while `KeyVersion` is the wallet's application-level migration revision.
 
+Vault requires an HTTPS URL and a trusted certificate. Redirects are disabled. For an isolated local Vault without TLS, HTTP is allowed only in the Development environment when `Vault__AllowInsecureLoopback=true` is explicitly set and the address uses a loopback IP such as `http://127.0.0.1:8200`. Never enable this exception for real secrets.
+
 Set Google and Facebook OAuth redirect URIs to the API's `/signin-google` and `/signin-facebook` callback paths. Configure HTTPS and trusted reverse-proxy forwarded headers in production. The development `Api:PublicOrigin` and `Frontend:Origin` values are intentionally local-only.
 
 ## Bitcoin regtest node

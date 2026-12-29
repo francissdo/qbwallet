@@ -149,6 +149,7 @@ public sealed class RegtestWalletApiTests
                 builder.UseSetting("Vault:Address", Environment.GetEnvironmentVariable("QBWALLET_TEST_VAULT_ADDRESS"));
                 builder.UseSetting("Vault:Token", Environment.GetEnvironmentVariable("QBWALLET_TEST_VAULT_TOKEN"));
                 builder.UseSetting("Vault:TransitKeyName", Environment.GetEnvironmentVariable("QBWALLET_TEST_VAULT_KEY"));
+                builder.UseSetting("Vault:AllowInsecureLoopback", "true");
                 builder.UseSetting("Bitcoin:Regtest:Enabled", "true");
                 builder.UseSetting("Bitcoin:Regtest:RpcUrl", Environment.GetEnvironmentVariable("QBWALLET_TEST_RPC_URL"));
                 builder.UseSetting("Bitcoin:Regtest:RpcUser", Environment.GetEnvironmentVariable("QBWALLET_TEST_RPC_USER"));

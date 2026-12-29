@@ -23,6 +23,8 @@ var issuer = Required(builder.Configuration, "Authentication:Jwt:Issuer");
 var audience = Required(builder.Configuration, "Authentication:Jwt:Audience");
 var connectionString = Required(builder.Configuration, "ConnectionStrings:WalletDb");
 var frontendOrigin = builder.Configuration["Frontend:Origin"] ?? "http://localhost:5173";
+if (builder.Configuration["Vault:Address"] is not null)
+    VaultClientFactory.ValidateAddress(builder.Configuration, builder.Environment);
 
 builder.Services.AddDbContext<WalletDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services

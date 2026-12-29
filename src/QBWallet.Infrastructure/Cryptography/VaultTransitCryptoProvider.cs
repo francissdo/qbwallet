@@ -2,10 +2,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using QBWallet.Application.Security;
 using VaultSharp;
 using VaultSharp.V1.SecretsEngines.Transit;
-using VaultSharp.V1.AuthMethods.Token;
 
 namespace QBWallet.Infrastructure.Cryptography;
 
@@ -15,13 +15,11 @@ public sealed class VaultTransitCryptoProvider : ICryptoProvider
     private readonly string _keyName;
     private readonly string _mountPoint;
 
-    public VaultTransitCryptoProvider(IConfiguration configuration)
+    public VaultTransitCryptoProvider(IConfiguration configuration, IHostEnvironment environment)
     {
-        var address = Required(configuration, "Vault:Address");
-        var token = Required(configuration, "Vault:Token");
         _keyName = Required(configuration, "Vault:TransitKeyName");
         _mountPoint = configuration["Vault:TransitMountPoint"] ?? "transit";
-        _client = new VaultClient(new VaultClientSettings(address, new TokenAuthMethodInfo(token)));
+        _client = VaultClientFactory.Create(configuration, environment);
     }
 
     public string AlgorithmId => "VAULT-TRANSIT";
